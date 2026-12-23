@@ -28,6 +28,8 @@ data class AudioRoute(
     val productName: String?,
     @param:StringRes val nameRes: Int,
     val profile: Profile,
+    /** الساعات الذكية تملك ميكروفوناً أيضاً، لكننا لا نختارها إلا إذا اختارها المستخدم. */
+    val isWatch: Boolean = false,
 ) {
     fun name(context: Context) = isolate(productName ?: context.getString(nameRes))
 }
@@ -66,6 +68,9 @@ object AppState {
     /** جهاز الاتصال النشط حالياً في النظام. */
     val current = MutableStateFlow<AudioRoute?>(null)
 
+    /** السماعة التي التزمت بها الخدمة منذ تفعيلها؛ لا تنتقل إلى غيرها إن انفصلت. */
+    val pinnedKey = MutableStateFlow<String?>(null)
+
     private val _selectedKey = MutableStateFlow<String?>(null)
 
     /** مفتاح السماعة التي اختارها المستخدم، أو null للاختيار التلقائي. */
@@ -84,9 +89,12 @@ object AppState {
         _selectedKey.value = key
     }
 
-    /** السماعة المستهدفة: اختيار المستخدم إن كانت متصلة، وإلا أول سماعة متاحة. */
-    fun targetOf(devices: List<AudioRoute>, selectedKey: String?): AudioRoute? =
-        devices.firstOrNull { it.key == selectedKey } ?: devices.firstOrNull()
+    /**
+     * الجهاز المستهدف. إن حُدّد [key] فهو وحده المقبول، وتكون النتيجة null إذا كان غير متصل.
+     * وإلا فأول سماعة متاحة، مع استبعاد الساعات.
+     */
+    fun targetOf(devices: List<AudioRoute>, key: String?): AudioRoute? =
+        if (key != null) devices.firstOrNull { it.key == key } else devices.firstOrNull { !it.isWatch }
 
     fun log(@StringRes textRes: Int, vararg args: Any, kind: LogKind = LogKind.INFO) {
         val time = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())

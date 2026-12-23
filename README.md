@@ -15,6 +15,7 @@ Many apps, such as voice message recorders, keep using the phone's own microphon
 
 - **One switch** to lock the microphone to your headset (Bluetooth SCO or BLE Audio).
 - **Automatic recovery:** if the system or another app changes the route, the app restores it and logs the event.
+- **Stays with your headset:** if it disconnects, the app returns audio to the system and turns itself off after 10 seconds. It never jumps to another device, such as a smartwatch.
 - **5-second mic test** that records, plays back, and tells you which microphone was really used.
 - **Live log** that also shows when another app is recording, and from which microphone.
 - **Headset picker** when more than one headset is connected.
@@ -36,7 +37,7 @@ Run the mic test once with the switch off and once with it on. The reported micr
 
 | Permission | Why it's needed |
 |---|---|
-| Nearby devices (`BLUETOOTH_CONNECT`) | Run the background service and read the headset's name |
+| Nearby devices (`BLUETOOTH_CONNECT`) | Run the background service and read the headset's name and type |
 | Microphone (`RECORD_AUDIO`) | The built-in mic test only. The recording stays in memory and is never saved |
 | Notifications (`POST_NOTIFICATIONS`) | Show the status and the Stop button |
 
@@ -45,6 +46,7 @@ Run the mic test once with the switch off and once with it on. The reported micr
 - **Results depend on the phone.** WhatsApp voice messages work on the author's phone, but manufacturers handle audio routing differently.
 - **Regular phone calls**, and apps that choose a microphone themselves, may ignore the routing. A normal app can't override them; that may need Shizuku/ADB or root, which this app doesn't use.
 - **Music quality drops while the switch is on**, because Bluetooth runs in call mode. Turn it off when you don't need the mic.
+- **Smartwatches with a microphone** are skipped unless you pick them. Some watches identify themselves as headsets, so if one is the only device connected when you turn the switch on, it may be used.
 - **Battery savers can stop the service.** On phones such as Samsung and Xiaomi, exclude the app from battery optimization if it stops by itself.
 
 ## How it works

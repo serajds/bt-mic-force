@@ -1,5 +1,7 @@
 package com.btmicforce
 
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
@@ -19,6 +21,8 @@ import android.util.Log
  */
 class AudioRoutingHelper(context: Context) {
 
+    private val bluetooth =
+        context.applicationContext.getSystemService(BluetoothManager::class.java)?.adapter
     private val audio = context.applicationContext.getSystemService(AudioManager::class.java)
     private var silentTrack: AudioTrack? = null
 
@@ -34,7 +38,17 @@ class AudioRoutingHelper(context: Context) {
             .map { it.toRoute() }
             .filter { it.profile.isBluetooth }
             .distinctBy { it.key }
+            .map { it.copy(isWatch = isWatch(it)) }
             .sortedBy { if (it.profile == Profile.BLE) 0 else 1 }
+
+    /** يعتمد على الفئة التي يعلنها الجهاز عند الاقتران، وبعض الساعات تعرّف نفسها سماعةً. */
+    private fun isWatch(route: AudioRoute): Boolean = try {
+        bluetooth?.bondedDevices.orEmpty()
+            .firstOrNull { route.key.endsWith("|${it.address}") || it.name == route.productName }
+            ?.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.WEARABLE
+    } catch (e: SecurityException) {
+        false // لم يُمنح إذن الأجهزة المجاورة بعد
+    }
 
     fun currentRoute(): AudioRoute? = audio.communicationDevice?.toRoute()
 

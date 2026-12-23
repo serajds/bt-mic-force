@@ -103,7 +103,8 @@ fun MainScreen(
     val selectedKey by AppState.selectedKey.collectAsStateWithLifecycle()
     val log by AppState.log.collectAsStateWithLifecycle()
     val test by MicTester.state.collectAsStateWithLifecycle()
-    val target = AppState.targetOf(devices, selectedKey)
+    val pinnedKey by AppState.pinnedKey.collectAsStateWithLifecycle()
+    val target = AppState.targetOf(devices, pinnedKey ?: selectedKey)
 
     Scaffold(bottomBar = { Signature() }) { insets ->
         LazyColumn(
@@ -130,7 +131,8 @@ fun MainScreen(
             }
             item { StatusCard(target, current) }
             item { ToggleCard(enabled, locked, target != null, onToggle) }
-            if (devices.size > 1) {
+            // تظهر أيضاً لجهاز وحيد لم يُختر تلقائياً، كالساعة، ليتمكن المستخدم من اختياره
+            if (devices.size > 1 || (devices.isNotEmpty() && target == null)) {
                 item { DevicePicker(devices, target?.key, onSelect) }
             }
             item { TestCard(test, onTest) }

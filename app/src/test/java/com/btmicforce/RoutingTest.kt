@@ -2,6 +2,8 @@ package com.btmicforce
 
 import android.Manifest
 import android.app.NotificationManager
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -56,16 +58,17 @@ class RoutingTest {
     private val earpiece = device(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
     private lateinit var service: ServiceController<BluetoothMicService>
 
-    private fun device(type: Int): AudioDeviceInfo =
+    private fun device(type: Int, name: String = "My Headset"): AudioDeviceInfo =
         AudioDeviceInfoBuilder.newBuilder().setType(type).build().also {
             // Robolectric يترك اسم المنفذ فارغاً (null) على API 31، بخلاف الأجهزة الحقيقية
             val port = org.robolectric.util.ReflectionHelpers.getField<Any>(it, "mPort")
-            org.robolectric.util.ReflectionHelpers.setField(port, "mName", "My Headset")
+            org.robolectric.util.ReflectionHelpers.setField(port, "mName", name)
         }
 
     @Before
     fun setUp() {
         AppState.clearLog()
+        AppState.select(app, null)
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, headset))
         service = Robolectric.buildService(BluetoothMicService::class.java, Intent()).create()
     }
@@ -111,6 +114,48 @@ class RoutingTest {
         assertTrue(audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
 
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, headset))
+        advance(4)
+        assertTrue(AppState.locked.value)
+    }
+
+    @Test
+    fun stopsInsteadOfMovingToWatchWhenHeadsetDisconnects() {
+        val watch = device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, "My Watch")
+        service.startCommand(0, 1)
+        advance(1)
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, watch))
+        advance(4)
+        assertTrue(audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        assertFalse(shadowOf(service.get()).isStoppedBySelf)
+
+        advance(10)
+        assertTrue(audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
+    }
+
+    @Test
+    fun watchIsUsedOnlyWhenChosen() {
+        val adapter = app.getSystemService(BluetoothManager::class.java).adapter
+        shadowOf(adapter).setEnabled(true)
+        val bonded = adapter.getRemoteDevice("00:11:22:33:44:55")
+        shadowOf(bonded).setName("My Watch")
+        shadowOf(bonded).setBluetoothClass(
+            org.robolectric.util.ReflectionHelpers.callConstructor(
+                BluetoothClass::class.java,
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(
+                    Int::class.javaPrimitiveType, BluetoothClass.Device.WEARABLE_WRIST_WATCH
+                ),
+            )
+        )
+        shadowOf(adapter).setBondedDevices(setOf(bonded))
+        shadowOf(audio).setAvailableCommunicationDevices(
+            listOf(earpiece, device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, "My Watch"))
+        )
+        service.startCommand(0, 1)
+        advance(4)
+        assertFalse(AppState.locked.value)
+
+        AppState.select(app, AppState.devices.value.single().key)
         advance(4)
         assertTrue(AppState.locked.value)
     }

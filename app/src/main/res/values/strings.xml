@@ -64,7 +64,7 @@
     <string name="log_locked">Microphone locked to %1$s</string>
     <string name="log_stolen">The system switched to: %1$s. Switching back to the headset</string>
     <string name="log_no_response">The system didn\'t respond. Retrying automatically</string>
-    <string name="log_disconnected">Headset disconnected. Waiting for it to return</string>
+    <string name="log_disconnected">Headset disconnected. Stopping in 10 seconds unless it returns</string>
     <string name="log_recording">Another app is now recording from: %1$s</string>
     <string name="log_recording_wrong">Another app is now recording from: %1$s (ignored the routing)</string>
     <string name="log_start_failed">Couldn\'t start the service. Check the Nearby devices permission</string>

@@ -62,7 +62,7 @@
     <string name="log_locked">الميكروفون مثبّت على %1$s</string>
     <string name="log_stolen">حوّل النظام المسار إلى: %1$s، وجارٍ إعادته للسماعة</string>
     <string name="log_no_response">لم يستجب النظام للتوجيه، وستتكرر المحاولة تلقائياً</string>
-    <string name="log_disconnected">انفصلت السماعة، والخدمة بانتظار عودتها</string>
+    <string name="log_disconnected">انفصلت السماعة، وستتوقف الخدمة بعد 10 ثوانٍ إن لم تعد</string>
     <string name="log_recording">تطبيق آخر يسجّل الآن من: %1$s</string>
     <string name="log_recording_wrong">تطبيق آخر يسجّل الآن من: %1$s (تجاهل التوجيه)</string>
     <string name="log_start_failed">تعذّر تشغيل الخدمة: تحقق من إذن الأجهزة المجاورة</string>

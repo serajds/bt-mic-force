@@ -55,6 +55,8 @@ class BluetoothMicService : Service() {
         }
     }
 
+    private val stopAfterDisconnect = Runnable { stopSelf() }
+
     override fun onCreate() {
         super.onCreate()
         thread.start()
@@ -82,7 +84,12 @@ class BluetoothMicService : Service() {
             AppState.enabled.value = true
             AppState.log(R.string.log_started)
             routing.startObserving(worker, ::reportRecordings, ::evaluate)
-            scope.launch { AppState.selectedKey.drop(1).collect { evaluate() } }
+            scope.launch {
+                AppState.selectedKey.drop(1).collect {
+                    AppState.pinnedKey.value = null // اختيار صريح جديد من المستخدم
+                    evaluate()
+                }
+            }
             worker.post(watchdog)
         }
         return START_STICKY
@@ -100,6 +107,7 @@ class BluetoothMicService : Service() {
         if (started) {
             AppState.enabled.value = false
             AppState.locked.value = false
+            AppState.pinnedKey.value = null
             AppState.log(R.string.log_stopped)
         }
         super.onDestroy()
@@ -112,14 +120,18 @@ class BluetoothMicService : Service() {
     /** يقارن الوضع الفعلي بالمطلوب، ويصحّحه عند الحاجة. */
     private fun evaluate() {
         routing.publish()
-        val target = AppState.targetOf(AppState.devices.value, AppState.selectedKey.value)
+        val target = AppState.targetOf(
+            AppState.devices.value, AppState.pinnedKey.value ?: AppState.selectedKey.value
+        )
         val current = AppState.current.value
 
         when {
             target == null -> onNoHeadset()
             target.key != targetKey -> {
                 // سماعة جديدة، أو غيّر المستخدم اختياره
+                worker.removeCallbacks(stopAfterDisconnect)
                 targetKey = target.key
+                AppState.pinnedKey.value = target.key
                 failures = 0
                 recentSteals.clear()
                 AppState.log(R.string.log_routing, target, target.profile.label)
@@ -168,12 +180,14 @@ class BluetoothMicService : Service() {
         attempt(target, reset = failures >= 2)
     }
 
+    /** يعيد الصوت للنظام فوراً، ثم يوقف الخدمة إن لم تعد السماعة نفسها (قد يكون انقطاعاً عابراً). */
     private fun onNoHeadset() {
         if (targetKey == null) return
         targetKey = null
         setLocked(false)
         routing.release()
         AppState.log(R.string.log_disconnected)
+        worker.postDelayed(stopAfterDisconnect, DISCONNECT_GRACE_MS)
     }
 
     private fun attempt(target: AudioRoute, reset: Boolean = false) {
@@ -270,6 +284,7 @@ class BluetoothMicService : Service() {
         private const val ACTION_STOP = "com.btmicforce.STOP"
 
         private const val WATCHDOG_MS = 3_000L
+        private const val DISCONNECT_GRACE_MS = 10_000L
         private const val CONFIRM_MS = 400L
         private const val RETRY_MS = 4_000L
         private const val MAX_RETRY_MS = 30_000L
