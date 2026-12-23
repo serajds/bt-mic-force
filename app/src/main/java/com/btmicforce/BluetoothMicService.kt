@@ -1,0 +1,291 @@
+package com.btmicforce
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioRecordingConfiguration
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.SystemClock
+import android.util.Log
+import androidx.annotation.StringRes
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+
+/**
+ * خدمة أمامية تُبقي ميكروفون السماعة جهازَ الاتصال النشط.
+ *
+ * كل المنطق يعمل على خيط واحد (worker)، فلا حاجة إلى أقفال، ولا تتجمد الواجهة أثناء فتح SCO.
+ * الدالة المركزية هي [evaluate]: تُستدعى عند كل حدث من النظام، وكل بضع ثوانٍ احتياطاً.
+ */
+class BluetoothMicService : Service() {
+
+    private val thread = HandlerThread("bt-mic-routing")
+    internal lateinit var worker: Handler
+        private set
+    private lateinit var scope: CoroutineScope
+    private lateinit var routing: AudioRoutingHelper
+    private var started = false
+
+    // حالة التثبيت: تُقرأ وتُكتب من خيط worker فقط
+    private var targetKey: String? = null
+    private var locked = false
+    private var failures = 0
+    private var lastAttempt = 0L
+    private val recentSteals = ArrayDeque<Long>()
+    private var seenRecordings = emptySet<Pair<Int, String>>()
+    private var lastNotification: Pair<String, String>? = null
+
+    private val watchdog = object : Runnable {
+        override fun run() {
+            evaluate()
+            worker.postDelayed(this, WATCHDOG_MS)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        thread.start()
+        worker = Handler(thread.looper)
+        scope = CoroutineScope(SupervisorJob() + worker.asCoroutineDispatcher())
+        routing = AudioRoutingHelper(this)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, text(R.string.channel_name), NotificationManager.IMPORTANCE_LOW)
+        )
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // intent يكون null عندما يعيد النظام تشغيل الخدمة بعد قتلها، فنكمل العمل كالمعتاد
+        if (!goForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!started) {
+            started = true
+            AppState.load(this)
+            AppState.enabled.value = true
+            AppState.log(R.string.log_started)
+            routing.startObserving(worker, ::reportRecordings, ::evaluate)
+            scope.launch { AppState.selectedKey.drop(1).collect { evaluate() } }
+            worker.post(watchdog)
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        routing.stopObserving()
+        worker.removeCallbacksAndMessages(null)
+        worker.post {
+            routing.release()
+            routing.publish()
+        }
+        thread.quitSafely()
+        if (started) {
+            AppState.enabled.value = false
+            AppState.locked.value = false
+            AppState.log(R.string.log_stopped)
+        }
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    // ---------------------------------------------------------------- منطق التثبيت
+
+    /** يقارن الوضع الفعلي بالمطلوب، ويصحّحه عند الحاجة. */
+    private fun evaluate() {
+        routing.publish()
+        val target = AppState.targetOf(AppState.devices.value, AppState.selectedKey.value)
+        val current = AppState.current.value
+
+        when {
+            target == null -> onNoHeadset()
+            target.key != targetKey -> {
+                // سماعة جديدة، أو غيّر المستخدم اختياره
+                targetKey = target.key
+                failures = 0
+                recentSteals.clear()
+                AppState.log(R.string.log_routing, target, target.profile.label)
+                attempt(target)
+            }
+            current?.key == target.key -> {
+                routing.hold()
+                if (!locked) {
+                    setLocked(true)
+                    failures = 0
+                    AppState.log(R.string.log_locked, target, kind = LogKind.RESTORED)
+                }
+            }
+            locked -> onStolen(target, current)
+            SystemClock.elapsedRealtime() - lastAttempt >= retryDelay() -> onAttemptFailed(target)
+            // وإلا فالمحاولة السابقة ما زالت جارية، لأن فتح قناة SCO يستغرق لحظات
+        }
+        updateNotification(target)
+    }
+
+    /** غيّر النظام أو تطبيق آخر جهاز الاتصال بينما السماعة ما زالت متصلة. */
+    private fun onStolen(target: AudioRoute, current: AudioRoute?) {
+        AppState.log(
+            R.string.log_stolen,
+            current ?: AudioRoute("", null, R.string.device_unknown, Profile.OTHER),
+            kind = LogKind.STOLEN,
+        )
+        val now = SystemClock.elapsedRealtime()
+        recentSteals.addLast(now)
+        while (now - recentSteals.first() > STEAL_WINDOW_MS) recentSteals.removeFirst()
+
+        if (recentSteals.size <= MAX_STEALS) {
+            attempt(target)
+        } else {
+            // تطبيق آخر يصرّ على التغيير؛ نهدأ قليلاً كي لا يتقطع الصوت من التنازع المستمر
+            setLocked(false)
+            lastAttempt = now
+        }
+    }
+
+    private fun onAttemptFailed(target: AudioRoute) {
+        failures++
+        if (failures == 1) {
+            AppState.log(R.string.log_no_response, kind = LogKind.ERROR)
+        }
+        attempt(target, reset = failures >= 2)
+    }
+
+    private fun onNoHeadset() {
+        if (targetKey == null) return
+        targetKey = null
+        setLocked(false)
+        routing.release()
+        AppState.log(R.string.log_disconnected)
+    }
+
+    private fun attempt(target: AudioRoute, reset: Boolean = false) {
+        setLocked(false)
+        routing.apply(target, reset)
+        lastAttempt = SystemClock.elapsedRealtime()
+        // تأكيد سريع للنتيجة دون انتظار دورة المراقبة
+        worker.postDelayed(::evaluate, CONFIRM_MS)
+    }
+
+    /** مهلة تتزايد مع كل فشل: 4 ثم 8 ثم 12... حتى 30 ثانية. */
+    private fun retryDelay() = (RETRY_MS * (failures + 1)).coerceAtMost(MAX_RETRY_MS)
+
+    private fun setLocked(value: Boolean) {
+        locked = value
+        AppState.locked.value = value
+    }
+
+    /** يسجّل الميكروفون الذي تستخدمه التطبيقات الأخرى فعلياً (يخفي أندرويد أسماء التطبيقات). */
+    private fun reportRecordings(configs: List<AudioRecordingConfiguration>) {
+        val routes = configs
+            .filter { it.clientAudioSessionId != MicTester.sessionId }
+            .mapNotNull { config -> config.audioDevice?.let { config.clientAudioSessionId to it.toRoute() } }
+        for ((session, route) in routes) {
+            if ((session to route.key) in seenRecordings) continue
+            val wrongMic = targetKey != null && !route.profile.isBluetooth
+            AppState.log(
+                if (wrongMic) R.string.log_recording_wrong else R.string.log_recording,
+                route,
+                kind = if (wrongMic) LogKind.ERROR else LogKind.INFO,
+            )
+        }
+        seenRecordings = routes.map { (session, route) -> session to route.key }.toSet()
+    }
+
+    // ---------------------------------------------------------------- الإشعار
+
+    /** يُقرأ باللغة المختارة كل مرة، فيتبع الإشعار تبديل اللغة والخدمة تعمل. */
+    private fun text(@StringRes id: Int) = AppLanguage.wrap(this).getString(id)
+
+    private fun goForeground(): Boolean = try {
+        startForeground(
+            NOTIFICATION_ID,
+            buildNotification(text(R.string.notif_on), text(R.string.notif_searching)),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+        )
+        lastNotification = null
+        true
+    } catch (e: RuntimeException) {
+        // إذن الأجهزة المجاورة مسحوب، أو منع النظام التشغيل من الخلفية
+        Log.e(TAG, "startForeground failed", e)
+        AppState.log(R.string.log_start_failed, kind = LogKind.ERROR)
+        false
+    }
+
+    private fun updateNotification(target: AudioRoute?) {
+        val details = target?.let { "${it.name(this)} • ${it.profile.label}" }.orEmpty()
+        val content = when {
+            target == null -> text(R.string.notif_waiting) to text(R.string.notif_none)
+            locked -> text(R.string.notif_locked) to details
+            else -> text(R.string.notif_routing) to details
+        }
+        if (content == lastNotification) return
+        lastNotification = content
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIFICATION_ID, buildNotification(content.first, content.second))
+    }
+
+    private fun buildNotification(title: String, text: String): Notification {
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+        )
+        val stop = PendingIntent.getService(
+            this, 1, stopIntent(this), PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_mic)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(0, text(R.string.notif_stop), stop)
+            .build()
+    }
+
+    companion object {
+        private const val TAG = "BluetoothMicService"
+        private const val CHANNEL = "routing"
+        private const val NOTIFICATION_ID = 1
+        private const val ACTION_STOP = "com.btmicforce.STOP"
+
+        private const val WATCHDOG_MS = 3_000L
+        private const val CONFIRM_MS = 400L
+        private const val RETRY_MS = 4_000L
+        private const val MAX_RETRY_MS = 30_000L
+        private const val STEAL_WINDOW_MS = 10_000L
+        private const val MAX_STEALS = 5
+
+        private fun stopIntent(context: Context) =
+            Intent(context, BluetoothMicService::class.java).setAction(ACTION_STOP)
+
+        fun start(context: Context) =
+            ContextCompat.startForegroundService(
+                context, Intent(context, BluetoothMicService::class.java)
+            )
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, BluetoothMicService::class.java))
+        }
+    }
+}

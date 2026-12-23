@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">إجبار مايك البلوتوث</string>
+    <string name="other_language">English</string>
+    <string name="developed_by">تطوير</string>
+
+    <!-- بطاقة الحالة -->
+    <string name="connected_to">متصل بـ: %1$s</string>
+    <string name="not_connected">غير متصل</string>
+    <string name="headset_ready">السماعة جاهزة للاستخدام</string>
+    <string name="connect_headset">صِل سماعة بلوتوث تحتوي على ميكروفون</string>
+    <string name="active_profile">البروفايل النشط</string>
+
+    <!-- الزر الرئيسي -->
+    <string name="toggle_title">تفعيل إجبار مايك السماعة</string>
+    <string name="toggle_off">متوقف، والنظام يختار الميكروفون</string>
+    <string name="toggle_waiting">مفعّل، بانتظار اتصال السماعة</string>
+    <string name="toggle_locked">مفعّل، والمايك مثبّت على السماعة</string>
+    <string name="toggle_routing">جارٍ التوجيه إلى السماعة…</string>
+    <string name="target_headset">السماعة المستهدفة</string>
+
+    <!-- اختبار الميكروفون -->
+    <string name="test_button">اختبار الميكروفون (5 ثوانٍ)</string>
+    <string name="test_hint">يسجّل صوتك ثم يشغّله، ويخبرك من أي ميكروفون التُقط.</string>
+    <string name="test_speak">تحدّث الآن…</string>
+    <string name="test_level">مستوى الصوت</string>
+    <string name="test_playing">استمع إلى التسجيل…</string>
+    <string name="test_silent">التسجيل صامت. تأكد أن الميكروفون غير مكتوم في السماعة أو في إعدادات الخصوصية.</string>
+    <string name="test_unknown">اكتمل الاختبار، لكن النظام لم يحدد الميكروفون المستخدم.</string>
+    <string name="test_ok">نجح الاختبار: التُقط الصوت من %1$s (%2$s)</string>
+    <string name="test_wrong">التُقط الصوت من %1$s، وليس من سماعة البلوتوث</string>
+    <string name="test_failed">تعذّر الاختبار؛ قد يكون الميكروفون مستخدماً في تطبيق آخر</string>
+
+    <!-- الحدود -->
+    <string name="limits_title">حدود الإجبار</string>
+    <string name="limits_apps">المكالمات العادية (Telecom) وبعض التطبيقات التي تختار الميكروفون بنفسها قد لا تستجيب، ويختلف ذلك حسب الهاتف. فرض التوجيه عليها بالكامل قد يحتاج إلى صلاحيات Shizuku/ADB أو Root، وهي غير مستخدمة في هذا التطبيق.</string>
+    <string name="limits_quality">أثناء التفعيل تنخفض جودة الموسيقى في السماعة، لأن البلوتوث يعمل بوضع المكالمات.</string>
+
+    <!-- الأذونات -->
+    <string name="permissions_missing">أذونات ناقصة</string>
+    <string name="permissions_grant">منح الأذونات</string>
+    <string name="permission_nearby">الأجهزة المجاورة (لتشغيل الخدمة)</string>
+    <string name="permission_mic">الميكروفون (للاختبار فقط)</string>
+    <string name="permission_notifications">الإشعارات (لإظهار الحالة وزر الإيقاف)</string>
+
+    <!-- أسماء الأجهزة -->
+    <string name="device_phone_mic">ميكروفون الهاتف</string>
+    <string name="device_earpiece">سماعة أذن الهاتف (المايك المدمج)</string>
+    <string name="device_speaker">مكبّر الهاتف (المايك المدمج)</string>
+    <string name="device_wired">سماعة سلكية</string>
+    <string name="device_usb">جهاز USB</string>
+    <string name="device_bluetooth">سماعة بلوتوث</string>
+    <string name="device_unknown">جهاز غير محدد</string>
+
+    <!-- سجل الأحداث -->
+    <string name="log_title">سجل الأحداث</string>
+    <string name="log_clear">مسح</string>
+    <string name="log_empty">لا أحداث بعد. ستظهر هنا كل محاولة لتغيير الميكروفون.</string>
+    <string name="log_started">بدأت خدمة إجبار الميكروفون</string>
+    <string name="log_stopped">توقفت الخدمة وعاد التوجيه إلى النظام</string>
+    <string name="log_routing">توجيه الميكروفون إلى %1$s (%2$s)</string>
+    <string name="log_locked">الميكروفون مثبّت على %1$s</string>
+    <string name="log_stolen">حوّل النظام المسار إلى: %1$s، وجارٍ إعادته للسماعة</string>
+    <string name="log_no_response">لم يستجب النظام للتوجيه، وستتكرر المحاولة تلقائياً</string>
+    <string name="log_disconnected">انفصلت السماعة، والخدمة بانتظار عودتها</string>
+    <string name="log_recording">تطبيق آخر يسجّل الآن من: %1$s</string>
+    <string name="log_recording_wrong">تطبيق آخر يسجّل الآن من: %1$s (تجاهل التوجيه)</string>
+    <string name="log_start_failed">تعذّر تشغيل الخدمة: تحقق من إذن الأجهزة المجاورة</string>
+
+    <!-- الإشعار -->
+    <string name="channel_name">حالة إجبار الميكروفون</string>
+    <string name="notif_on">إجبار المايك مفعّل</string>
+    <string name="notif_searching">جارٍ البحث عن السماعة…</string>
+    <string name="notif_waiting">بانتظار السماعة</string>
+    <string name="notif_none">لا توجد سماعة بلوتوث متصلة</string>
+    <string name="notif_locked">المايك مثبّت على السماعة</string>
+    <string name="notif_routing">جارٍ التوجيه إلى السماعة</string>
+    <string name="notif_stop">إيقاف</string>
+</resources>

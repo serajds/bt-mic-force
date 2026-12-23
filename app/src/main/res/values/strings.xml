@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BT Mic Force</string>
+    <string name="other_language">العربية</string>
+    <string name="author" translatable="false">Seraj Elajtel</string>
+    <string name="author_url" translatable="false">https://about.me/seraj</string>
+    <string name="developed_by">Developed by</string>
+
+    <!-- Status card -->
+    <string name="connected_to">Connected to: %1$s</string>
+    <string name="not_connected">Not connected</string>
+    <string name="headset_ready">Your headset is ready to use</string>
+    <string name="connect_headset">Connect a Bluetooth headset that has a microphone</string>
+    <string name="active_profile">Active profile</string>
+
+    <!-- Main toggle -->
+    <string name="toggle_title">Force headset mic</string>
+    <string name="toggle_off">Off. The system picks the microphone</string>
+    <string name="toggle_waiting">On. Waiting for a headset</string>
+    <string name="toggle_locked">On. The mic is locked to your headset</string>
+    <string name="toggle_routing">Routing to your headset…</string>
+    <string name="target_headset">Target headset</string>
+
+    <!-- Mic test -->
+    <string name="test_button">Test microphone (5 seconds)</string>
+    <string name="test_hint">Records your voice, plays it back, and tells you which mic picked it up.</string>
+    <string name="test_speak">Speak now…</string>
+    <string name="test_level">Sound level</string>
+    <string name="test_playing">Listen to the recording…</string>
+    <string name="test_silent">The recording is silent. Check that the mic isn\'t muted on the headset or in privacy settings.</string>
+    <string name="test_unknown">Test finished, but the system didn\'t report which mic was used.</string>
+    <string name="test_ok">Success: sound came from %1$s (%2$s)</string>
+    <string name="test_wrong">Sound came from %1$s, not from the Bluetooth headset</string>
+    <string name="test_failed">The test couldn\'t run. Another app may be using the microphone</string>
+
+    <!-- Limits -->
+    <string name="limits_title">Limits</string>
+    <string name="limits_apps">Regular phone calls (Telecom) and some apps that choose the microphone themselves may not follow the routing, depending on your phone. Forcing them completely may need Shizuku/ADB or root access, which this app doesn\'t use.</string>
+    <string name="limits_quality">While this is on, music quality in the headset drops because Bluetooth runs in call mode.</string>
+
+    <!-- Permissions -->
+    <string name="permissions_missing">Missing permissions</string>
+    <string name="permissions_grant">Grant permissions</string>
+    <string name="permission_nearby">Nearby devices (to run the service)</string>
+    <string name="permission_mic">Microphone (for the test only)</string>
+    <string name="permission_notifications">Notifications (to show status and a Stop button)</string>
+
+    <!-- Device names -->
+    <string name="device_phone_mic">Phone microphone</string>
+    <string name="device_earpiece">Phone earpiece (built-in mic)</string>
+    <string name="device_speaker">Phone speaker (built-in mic)</string>
+    <string name="device_wired">Wired headset</string>
+    <string name="device_usb">USB device</string>
+    <string name="device_bluetooth">Bluetooth headset</string>
+    <string name="device_unknown">Unknown device</string>
+
+    <!-- Event log -->
+    <string name="log_title">Event log</string>
+    <string name="log_clear">Clear</string>
+    <string name="log_empty">No events yet. Every attempt to change the microphone will appear here.</string>
+    <string name="log_started">Mic forcing service started</string>
+    <string name="log_stopped">Service stopped. The system controls routing again</string>
+    <string name="log_routing">Routing the microphone to %1$s (%2$s)</string>
+    <string name="log_locked">Microphone locked to %1$s</string>
+    <string name="log_stolen">The system switched to: %1$s. Switching back to the headset</string>
+    <string name="log_no_response">The system didn\'t respond. Retrying automatically</string>
+    <string name="log_disconnected">Headset disconnected. Waiting for it to return</string>
+    <string name="log_recording">Another app is now recording from: %1$s</string>
+    <string name="log_recording_wrong">Another app is now recording from: %1$s (ignored the routing)</string>
+    <string name="log_start_failed">Couldn\'t start the service. Check the Nearby devices permission</string>
+
+    <!-- Notification -->
+    <string name="channel_name">Mic forcing status</string>
+    <string name="notif_on">Mic forcing is on</string>
+    <string name="notif_searching">Looking for a headset…</string>
+    <string name="notif_waiting">Waiting for a headset</string>
+    <string name="notif_none">No Bluetooth headset connected</string>
+    <string name="notif_locked">Mic locked to headset</string>
+    <string name="notif_routing">Routing to headset</string>
+    <string name="notif_stop">Stop</string>
+</resources>

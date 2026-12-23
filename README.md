@@ -1,0 +1,89 @@
+# BT Mic Force
+
+An Android app that makes your phone use your **Bluetooth headset's microphone** instead of the built-in one, and switches it back whenever the system changes it.
+
+Many apps, such as voice message recorders, keep using the phone's own microphone even when a headset is connected. BT Mic Force keeps the headset selected as the system's communication device, so those apps record from it.
+
+**No root. No ads. No internet permission.**
+
+<p>
+  <img src="docs/screenshot-en.png" width="280" alt="Main screen in English, with the headset mic locked">
+  <img src="docs/screenshot-ar.png" width="280" alt="Main screen in Arabic, with the headset mic locked">
+</p>
+
+## Features
+
+- **One switch** to lock the microphone to your headset (Bluetooth SCO or BLE Audio).
+- **Automatic recovery:** if the system or another app changes the route, the app restores it and logs the event.
+- **5-second mic test** that records, plays back, and tells you which microphone was really used.
+- **Live log** that also shows when another app is recording, and from which microphone.
+- **Headset picker** when more than one headset is connected.
+- **Persistent notification** with the headset name and a Stop button.
+- **English and Arabic**, with full right-to-left support and a dark Material 3 design.
+
+## Install
+
+Requires **Android 12 or later** and a Bluetooth headset with a microphone.
+
+1. Download `BTMicForce.apk` from the [latest release](../../releases/latest).
+2. Open it on your phone and allow installation from this source if asked.
+3. Open the app and grant the permissions.
+4. Connect your headset and turn on **Force headset mic**.
+
+Run the mic test once with the switch off and once with it on. The reported microphone should change to your headset.
+
+## Permissions
+
+| Permission | Why it's needed |
+|---|---|
+| Nearby devices (`BLUETOOTH_CONNECT`) | Run the background service and read the headset's name |
+| Microphone (`RECORD_AUDIO`) | The built-in mic test only. The recording stays in memory and is never saved |
+| Notifications (`POST_NOTIFICATIONS`) | Show the status and the Stop button |
+
+## Limits
+
+- **Results depend on the phone.** WhatsApp voice messages work on the author's phone, but manufacturers handle audio routing differently.
+- **Regular phone calls**, and apps that choose a microphone themselves, may ignore the routing. A normal app can't override them; that may need Shizuku/ADB or root, which this app doesn't use.
+- **Music quality drops while the switch is on**, because Bluetooth runs in call mode. Turn it off when you don't need the mic.
+- **Battery savers can stop the service.** On phones such as Samsung and Xiaomi, exclude the app from battery optimization if it stops by itself.
+
+## How it works
+
+1. A `connectedDevice` foreground service calls `AudioManager.setCommunicationDevice()` with the headset.
+2. It plays a silent voice-communication track, because Android may ignore the request of an app with no active audio.
+3. `OnCommunicationDeviceChangedListener`, `AudioDeviceCallback` and a 3-second check detect route changes, and the service reapplies the headset. If another app keeps fighting for the route, it slows down to avoid choppy audio.
+
+The app deliberately leaves the audio mode at `MODE_NORMAL`. With `MODE_IN_COMMUNICATION`, WhatsApp assumes a call is in progress and refuses to record voice messages.
+
+| File | Role |
+|---|---|
+| [`BluetoothMicService.kt`](app/src/main/java/com/btmicforce/BluetoothMicService.kt) | Foreground service, recovery logic, notification |
+| [`AudioRoutingHelper.kt`](app/src/main/java/com/btmicforce/AudioRoutingHelper.kt) | All `AudioManager` calls |
+| [`MicTester.kt`](app/src/main/java/com/btmicforce/MicTester.kt) | The 5-second mic test |
+| [`MainScreen.kt`](app/src/main/java/com/btmicforce/MainScreen.kt) | Jetpack Compose UI |
+| [`AppLanguage.kt`](app/src/main/java/com/btmicforce/AppLanguage.kt) | Language switching |
+
+Code comments are in Arabic.
+
+## Build
+
+You need JDK 17 or later and the Android SDK (platform 36). Set `ANDROID_HOME`, then run:
+
+```sh
+./gradlew assembleRelease      # app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest    # runs on your computer, no phone needed
+```
+
+Local builds are signed with your own debug key, so uninstall the released version before installing one.
+
+## Contributing
+
+Reports from other phones are very welcome. Please open an issue with your phone model, Android version, headset, and a screenshot of the event log.
+
+## Author
+
+Made by [Seraj Elajtel](https://about.me/seraj).
+
+## License
+
+[MIT](LICENSE)
