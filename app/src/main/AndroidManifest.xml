@@ -32,6 +32,16 @@
             </intent-filter>
         </activity>
 
+        <!-- التشغيل التلقائي؛ exported لأن البث يأتي من النظام، وهو بث محمي لا ترسله التطبيقات -->
+        <receiver
+            android:name=".HeadsetConnectedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED" />
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
+
         <!-- لا تسجّل الخدمة أي صوت، لذلك يكفي النوع connectedDevice دون microphone -->
         <service
             android:name=".BluetoothMicService"

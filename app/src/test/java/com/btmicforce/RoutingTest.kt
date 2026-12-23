@@ -3,7 +3,10 @@ package com.btmicforce
 import android.Manifest
 import android.app.NotificationManager
 import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -36,7 +39,7 @@ import java.time.Duration
 
 /** يحاكي سرقة النظام لمسار الصوت ويتحقق من أن الخدمة تستعيده. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 36], qualifiers = "ar-w400dp-h1100dp-xhdpi")
+@Config(sdk = [31, 36], qualifiers = "ar-w400dp-h1250dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RoutingTest {
 
@@ -69,6 +72,7 @@ class RoutingTest {
     fun setUp() {
         AppState.clearLog()
         AppState.select(app, null)
+        AppState.setAutoStart(app, true)
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, headset))
         service = Robolectric.buildService(BluetoothMicService::class.java, Intent()).create()
     }
@@ -133,21 +137,62 @@ class RoutingTest {
         assertTrue(shadowOf(service.get()).isStoppedBySelf)
     }
 
-    @Test
-    fun watchIsUsedOnlyWhenChosen() {
+    private fun bond(name: String, deviceClass: Int): BluetoothDevice {
         val adapter = app.getSystemService(BluetoothManager::class.java).adapter
         shadowOf(adapter).setEnabled(true)
         val bonded = adapter.getRemoteDevice("00:11:22:33:44:55")
-        shadowOf(bonded).setName("My Watch")
+        shadowOf(bonded).setName(name)
         shadowOf(bonded).setBluetoothClass(
             org.robolectric.util.ReflectionHelpers.callConstructor(
                 BluetoothClass::class.java,
                 org.robolectric.util.ReflectionHelpers.ClassParameter.from(
-                    Int::class.javaPrimitiveType, BluetoothClass.Device.WEARABLE_WRIST_WATCH
+                    Int::class.javaPrimitiveType, deviceClass
                 ),
             )
         )
         shadowOf(adapter).setBondedDevices(setOf(bonded))
+        return bonded
+    }
+
+    /** يحاكي بث اتصال السماعة، ويعيد طلب تشغيل الخدمة إن أُرسل. */
+    private fun connect(device: BluetoothDevice): Intent? {
+        HeadsetConnectedReceiver().onReceive(
+            app,
+            Intent(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
+                .putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED)
+                .putExtra(BluetoothDevice.EXTRA_DEVICE, device),
+        )
+        return shadowOf(app).nextStartedService
+    }
+
+    @Test
+    fun autoStartsForHeadsetsOnly() {
+        assertEquals(null, connect(bond("My Watch", BluetoothClass.Device.Major.UNCATEGORIZED)))
+        assertEquals(null, connect(bond("My Car", BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO)))
+
+        val buds = bond("My Headset", BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET)
+        assertEquals(BluetoothMicService::class.java.name, connect(buds)?.component?.className)
+
+        AppState.setAutoStart(app, false)
+        assertEquals(null, connect(buds))
+    }
+
+    @Test
+    fun autoStartedServiceStopsIfItsHeadsetNeverAppears() {
+        // المتاح جهاز آخر غير الذي شغّل الخدمة
+        val buds = bond("My Headset", BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET)
+        service.get().onStartCommand(connect(buds), 0, 1)
+        advance(5)
+        assertFalse(AppState.locked.value)
+        assertFalse(shadowOf(service.get()).isStoppedBySelf)
+        advance(20)
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
+    }
+
+    @Test
+    fun watchIsUsedOnlyWhenChosen() {
+        // ساعة Kieslect الحقيقية تعلن الفئة 0x1F00 (غير مصنّف)
+        bond("My Watch", BluetoothClass.Device.Major.UNCATEGORIZED)
         shadowOf(audio).setAvailableCommunicationDevices(
             listOf(earpiece, device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, "My Watch"))
         )

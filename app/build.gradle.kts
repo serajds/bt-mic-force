@@ -15,8 +15,8 @@ android {
         applicationId = "com.btmicforce"
         minSdk = 31 // أندرويد 12: أول إصدار يوفّر setCommunicationDevice
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     buildTypes {

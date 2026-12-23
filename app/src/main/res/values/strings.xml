@@ -21,6 +21,11 @@
     <string name="toggle_routing">Routing to your headset…</string>
     <string name="target_headset">Target headset</string>
 
+    <!-- Auto start -->
+    <string name="auto_title">Start automatically</string>
+    <string name="auto_hint">Turns on when your headset connects, even if the app is closed</string>
+    <string name="log_auto_failed">The system blocked automatic start. Turn it on manually</string>
+
     <!-- Mic test -->
     <string name="test_button">Test microphone (5 seconds)</string>
     <string name="test_hint">Records your voice, plays it back, and tells you which mic picked it up.</string>

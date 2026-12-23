@@ -41,6 +41,7 @@ class BluetoothMicService : Service() {
 
     // حالة التثبيت: تُقرأ وتُكتب من خيط worker فقط
     private var targetKey: String? = null
+    private var autoAddress: String? = null // عنوان السماعة التي شغّلت الخدمة تلقائياً
     private var locked = false
     private var failures = 0
     private var lastAttempt = 0L
@@ -78,6 +79,9 @@ class BluetoothMicService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        intent?.getStringExtra(EXTRA_ADDRESS)?.let { address ->
+            worker.post { onAutoStart(address) }
+        }
         if (!started) {
             started = true
             AppState.load(this)
@@ -86,6 +90,7 @@ class BluetoothMicService : Service() {
             routing.startObserving(worker, ::reportRecordings, ::evaluate)
             scope.launch {
                 AppState.selectedKey.drop(1).collect {
+                    autoAddress = null
                     AppState.pinnedKey.value = null // اختيار صريح جديد من المستخدم
                     evaluate()
                 }
@@ -120,9 +125,12 @@ class BluetoothMicService : Service() {
     /** يقارن الوضع الفعلي بالمطلوب، ويصحّحه عند الحاجة. */
     private fun evaluate() {
         routing.publish()
-        val target = AppState.targetOf(
-            AppState.devices.value, AppState.pinnedKey.value ?: AppState.selectedKey.value
-        )
+        val devices = AppState.devices.value
+        val pinned = AppState.pinnedKey.value
+        val auto = autoAddress
+        val target =
+            if (pinned == null && auto != null) devices.firstOrNull { it.key.endsWith("|$auto") }
+            else AppState.targetOf(devices, pinned ?: AppState.selectedKey.value)
         val current = AppState.current.value
 
         when {
@@ -178,6 +186,17 @@ class BluetoothMicService : Service() {
             AppState.log(R.string.log_no_response, kind = LogKind.ERROR)
         }
         attempt(target, reset = failures >= 2)
+    }
+
+    /** اتصلت سماعة: نلتزم بها ما لم تكن الخدمة تعمل مع سماعة أخرى. */
+    private fun onAutoStart(address: String) {
+        if (targetKey != null) return
+        autoAddress = address
+        AppState.pinnedKey.value = null
+        // تظهر السماعة في نظام الصوت بعد لحظات من اتصالها؛ وإن لم تظهر نتوقف
+        worker.removeCallbacks(stopAfterDisconnect)
+        worker.postDelayed(stopAfterDisconnect, AUTO_START_WAIT_MS)
+        evaluate()
     }
 
     /** يعيد الصوت للنظام فوراً، ثم يوقف الخدمة إن لم تعد السماعة نفسها (قد يكون انقطاعاً عابراً). */
@@ -283,6 +302,9 @@ class BluetoothMicService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "com.btmicforce.STOP"
 
+        private const val EXTRA_ADDRESS = "address"
+
+        private const val AUTO_START_WAIT_MS = 20_000L
         private const val WATCHDOG_MS = 3_000L
         private const val DISCONNECT_GRACE_MS = 10_000L
         private const val CONFIRM_MS = 400L
@@ -297,6 +319,13 @@ class BluetoothMicService : Service() {
         fun start(context: Context) =
             ContextCompat.startForegroundService(
                 context, Intent(context, BluetoothMicService::class.java)
+            )
+
+        /** تشغيل تلقائي لسماعة محددة بعنوانها. */
+        fun startFor(context: Context, address: String) =
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, BluetoothMicService::class.java).putExtra(EXTRA_ADDRESS, address),
             )
 
         fun stop(context: Context) {

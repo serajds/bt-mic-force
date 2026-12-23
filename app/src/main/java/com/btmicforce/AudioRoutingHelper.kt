@@ -38,16 +38,20 @@ class AudioRoutingHelper(context: Context) {
             .map { it.toRoute() }
             .filter { it.profile.isBluetooth }
             .distinctBy { it.key }
-            .map { it.copy(isWatch = isWatch(it)) }
+            .map { it.copy(isHeadset = isHeadset(it)) }
             .sortedBy { if (it.profile == Profile.BLE) 0 else 1 }
 
-    /** يعتمد على الفئة التي يعلنها الجهاز عند الاقتران، وبعض الساعات تعرّف نفسها سماعةً. */
-    private fun isWatch(route: AudioRoute): Boolean = try {
-        bluetooth?.bondedDevices.orEmpty()
+    /**
+     * يعتمد على الفئة التي يعلنها الجهاز. نشترط الفئة الصوتية بدل استبعاد فئة الساعات،
+     * لأن بعض الساعات (مثل Kieslect) تعرّف نفسها جهازاً غير مصنّف.
+     */
+    private fun isHeadset(route: AudioRoute): Boolean = try {
+        val major = bluetooth?.bondedDevices.orEmpty()
             .firstOrNull { route.key.endsWith("|${it.address}") || it.name == route.productName }
-            ?.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.WEARABLE
+            ?.bluetoothClass?.majorDeviceClass
+        major == null || major == BluetoothClass.Device.Major.AUDIO_VIDEO
     } catch (e: SecurityException) {
-        false // لم يُمنح إذن الأجهزة المجاورة بعد
+        true // لم يُمنح إذن الأجهزة المجاورة بعد
     }
 
     fun currentRoute(): AudioRoute? = audio.communicationDevice?.toRoute()

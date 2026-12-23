@@ -28,8 +28,8 @@ data class AudioRoute(
     val productName: String?,
     @param:StringRes val nameRes: Int,
     val profile: Profile,
-    /** الساعات الذكية تملك ميكروفوناً أيضاً، لكننا لا نختارها إلا إذا اختارها المستخدم. */
-    val isWatch: Boolean = false,
+    /** false لما ليس جهازاً صوتياً كالساعات؛ لا نستخدمه إلا إذا اختاره المستخدم. */
+    val isHeadset: Boolean = true,
 ) {
     fun name(context: Context) = isolate(productName ?: context.getString(nameRes))
 }
@@ -54,6 +54,7 @@ data class LogEntry(
 object AppState {
     private const val PREFS = "settings"
     private const val KEY_TARGET = "target"
+    private const val KEY_AUTO = "auto_start"
     private const val MAX_LOG = 100
 
     /** هل خدمة الإجبار تعمل الآن؟ */
@@ -76,12 +77,23 @@ object AppState {
     /** مفتاح السماعة التي اختارها المستخدم، أو null للاختيار التلقائي. */
     val selectedKey: StateFlow<String?> = _selectedKey.asStateFlow()
 
+    private val _autoStart = MutableStateFlow(true)
+
+    /** هل تعمل الخدمة تلقائياً عند اتصال سماعة؟ */
+    val autoStart: StateFlow<Boolean> = _autoStart.asStateFlow()
+
     private val _log = MutableStateFlow<List<LogEntry>>(emptyList())
     val log: StateFlow<List<LogEntry>> = _log.asStateFlow()
     private val nextId = AtomicLong()
 
     fun load(context: Context) {
         _selectedKey.value = prefs(context).getString(KEY_TARGET, null)
+        _autoStart.value = prefs(context).getBoolean(KEY_AUTO, true)
+    }
+
+    fun setAutoStart(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO, value).apply()
+        _autoStart.value = value
     }
 
     fun select(context: Context, key: String?) {
@@ -91,10 +103,10 @@ object AppState {
 
     /**
      * الجهاز المستهدف. إن حُدّد [key] فهو وحده المقبول، وتكون النتيجة null إذا كان غير متصل.
-     * وإلا فأول سماعة متاحة، مع استبعاد الساعات.
+     * وإلا فأول سماعة متاحة، مع استبعاد الساعات ونحوها.
      */
     fun targetOf(devices: List<AudioRoute>, key: String?): AudioRoute? =
-        if (key != null) devices.firstOrNull { it.key == key } else devices.firstOrNull { !it.isWatch }
+        if (key != null) devices.firstOrNull { it.key == key } else devices.firstOrNull { it.isHeadset }
 
     fun log(@StringRes textRes: Int, vararg args: Any, kind: LogKind = LogKind.INFO) {
         val time = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())

@@ -14,6 +14,7 @@ Many apps, such as voice message recorders, keep using the phone's own microphon
 ## Features
 
 - **One switch** to lock the microphone to your headset (Bluetooth SCO or BLE Audio).
+- **Starts automatically** when your headset connects, even if the app is closed. You can turn this off.
 - **Automatic recovery:** if the system or another app changes the route, the app restores it and logs the event.
 - **Stays with your headset:** if it disconnects, the app returns audio to the system and turns itself off after 10 seconds. It never jumps to another device, such as a smartwatch.
 - **5-second mic test** that records, plays back, and tells you which microphone was really used.
@@ -46,7 +47,7 @@ Run the mic test once with the switch off and once with it on. The reported micr
 - **Results depend on the phone.** WhatsApp voice messages work on the author's phone, but manufacturers handle audio routing differently.
 - **Regular phone calls**, and apps that choose a microphone themselves, may ignore the routing. A normal app can't override them; that may need Shizuku/ADB or root, which this app doesn't use.
 - **Music quality drops while the switch is on**, because Bluetooth runs in call mode. Turn it off when you don't need the mic.
-- **Smartwatches with a microphone** are skipped unless you pick them. Some watches identify themselves as headsets, so if one is the only device connected when you turn the switch on, it may be used.
+- **Smartwatches, cars and speakers never start the app automatically.** It goes by the device type each one reports, so a headset that reports the wrong type must be picked by hand once.
 - **Battery savers can stop the service.** On phones such as Samsung and Xiaomi, exclude the app from battery optimization if it stops by itself.
 
 ## How it works
@@ -61,6 +62,7 @@ The app deliberately leaves the audio mode at `MODE_NORMAL`. With `MODE_IN_COMMU
 |---|---|
 | [`BluetoothMicService.kt`](app/src/main/java/com/btmicforce/BluetoothMicService.kt) | Foreground service, recovery logic, notification |
 | [`AudioRoutingHelper.kt`](app/src/main/java/com/btmicforce/AudioRoutingHelper.kt) | All `AudioManager` calls |
+| [`HeadsetConnectedReceiver.kt`](app/src/main/java/com/btmicforce/HeadsetConnectedReceiver.kt) | Automatic start |
 | [`MicTester.kt`](app/src/main/java/com/btmicforce/MicTester.kt) | The 5-second mic test |
 | [`MainScreen.kt`](app/src/main/java/com/btmicforce/MainScreen.kt) | Jetpack Compose UI |
 | [`AppLanguage.kt`](app/src/main/java/com/btmicforce/AppLanguage.kt) | Language switching |

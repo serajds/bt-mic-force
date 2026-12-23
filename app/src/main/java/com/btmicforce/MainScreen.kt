@@ -95,6 +95,7 @@ fun MainScreen(
     onSelect: (String?) -> Unit,
     onTest: () -> Unit,
     onSwitchLanguage: () -> Unit,
+    onAutoStart: (Boolean) -> Unit,
 ) {
     val enabled by AppState.enabled.collectAsStateWithLifecycle()
     val locked by AppState.locked.collectAsStateWithLifecycle()
@@ -103,6 +104,7 @@ fun MainScreen(
     val selectedKey by AppState.selectedKey.collectAsStateWithLifecycle()
     val log by AppState.log.collectAsStateWithLifecycle()
     val test by MicTester.state.collectAsStateWithLifecycle()
+    val autoStart by AppState.autoStart.collectAsStateWithLifecycle()
     val pinnedKey by AppState.pinnedKey.collectAsStateWithLifecycle()
     val target = AppState.targetOf(devices, pinnedKey ?: selectedKey)
 
@@ -131,6 +133,7 @@ fun MainScreen(
             }
             item { StatusCard(target, current) }
             item { ToggleCard(enabled, locked, target != null, onToggle) }
+            item { AutoStartCard(autoStart, onAutoStart) }
             // تظهر أيضاً لجهاز وحيد لم يُختر تلقائياً، كالساعة، ليتمكن المستخدم من اختياره
             if (devices.size > 1 || (devices.isNotEmpty() && target == null)) {
                 item { DevicePicker(devices, target?.key, onSelect) }
@@ -233,6 +236,24 @@ private fun ToggleCard(enabled: Boolean, locked: Boolean, hasHeadset: Boolean, o
             }
             Switch(checked = enabled, onCheckedChange = null)
         }
+    }
+}
+
+@Composable
+private fun AutoStartCard(checked: Boolean, onChange: (Boolean) -> Unit) = Surface(
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    shape = RoundedCornerShape(20.dp),
+    modifier = Modifier.fillMaxWidth(),
+) {
+    Row(
+        Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.auto_title), style = MaterialTheme.typography.titleMedium)
+            Hint(stringResource(R.string.auto_hint))
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
