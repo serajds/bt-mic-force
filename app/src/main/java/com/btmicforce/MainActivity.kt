@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
                     onSelect = { AppState.select(this, it) },
                     onTest = ::testMicrophone,
                     onSwitchLanguage = ::switchLanguage,
+                    onMusicQuality = { AppState.setOnDemand(this, it) },
                     onAutoStart = { AppState.setAutoStart(this, it) },
                 )
             }

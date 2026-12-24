@@ -10,6 +10,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
 import android.media.AudioTrack
+import android.media.MediaRecorder
 import android.os.Handler
 import android.util.Log
 
@@ -55,6 +56,10 @@ class AudioRoutingHelper(context: Context) {
     }
 
     fun currentRoute(): AudioRoute? = audio.communicationDevice?.toRoute()
+
+    /** التسجيلات الجارية من الميكروفون في كل التطبيقات، دون مستمع «Hey Google» الدائم ونحوه. */
+    fun micRecordings(): List<AudioRecordingConfiguration> =
+        audio.activeRecordingConfigurations.filter { it.clientAudioSource in MIC_SOURCES }
 
     /** ينشر الحالة الحالية إلى الواجهة. */
     fun publish() {
@@ -134,11 +139,11 @@ class AudioRoutingHelper(context: Context) {
 
     /**
      * يستدعي [onChange] على خيط [handler] عند اتصال جهاز أو انفصاله أو تغيّر جهاز الاتصال.
-     * ويستدعي [onRecordings] بقائمة التسجيلات الجارية في الجهاز كله.
+     * ومع [watchRecordings] يستدعيه أيضاً عند بدء أي تسجيل في الجهاز أو انتهائه.
      */
     fun startObserving(
         handler: Handler,
-        onRecordings: ((List<AudioRecordingConfiguration>) -> Unit)? = null,
+        watchRecordings: Boolean = false,
         onChange: () -> Unit,
     ) {
         stopObserving()
@@ -150,10 +155,10 @@ class AudioRoutingHelper(context: Context) {
         communicationListener = AudioManager.OnCommunicationDeviceChangedListener { onChange() }
             .also { audio.addOnCommunicationDeviceChangedListener({ r -> handler.post(r) }, it) }
 
-        if (onRecordings != null) {
+        if (watchRecordings) {
             recordingCallback = object : AudioManager.AudioRecordingCallback() {
                 override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) =
-                    onRecordings(configs)
+                    onChange()
             }.also { audio.registerAudioRecordingCallback(it, handler) }
         }
     }
@@ -170,6 +175,15 @@ class AudioRoutingHelper(context: Context) {
     companion object {
         private const val TAG = "AudioRoutingHelper"
         private const val SILENCE_RATE = 16_000
+        private val MIC_SOURCES = setOf(
+            MediaRecorder.AudioSource.DEFAULT,
+            MediaRecorder.AudioSource.MIC,
+            MediaRecorder.AudioSource.CAMCORDER,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.UNPROCESSED,
+            MediaRecorder.AudioSource.VOICE_PERFORMANCE,
+        )
     }
 }
 

@@ -41,7 +41,7 @@
     <!-- Limits -->
     <string name="limits_title">Limits</string>
     <string name="limits_apps">Regular phone calls (Telecom) and some apps that choose the microphone themselves may not follow the routing, depending on your phone. Forcing them completely may need Shizuku/ADB or root access, which this app doesn\'t use.</string>
-    <string name="limits_quality">While this is on, music quality in the headset drops because Bluetooth runs in call mode.</string>
+    <string name="limits_quality">Bluetooth can\'t deliver full music quality and the mic at the same time, so sound quality drops while recording.</string>
 
     <!-- Permissions -->
     <string name="permissions_missing">Missing permissions</string>
@@ -83,4 +83,10 @@
     <string name="notif_locked">Mic locked to headset</string>
     <string name="notif_routing">Routing to headset</string>
     <string name="notif_stop">Stop</string>
+    <string name="music_title">Keep music quality</string>
+    <string name="music_hint">Uses the headset mic only while an app is recording. The first second may come from the phone mic</string>
+    <string name="toggle_ready">Ready. Switches to the headset mic when an app records</string>
+    <string name="log_ready">%1$s is ready and will be used when an app records</string>
+    <string name="log_released">Recording ended. Music quality restored</string>
+    <string name="notif_ready">Ready for recording</string>
 </resources>

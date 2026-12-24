@@ -43,6 +43,9 @@ class BluetoothMicService : Service() {
     private var targetKey: String? = null
     private var autoAddress: String? = null // عنوان السماعة التي شغّلت الخدمة تلقائياً
     private var locked = false
+    private var lockedAt = 0L
+    private var engaged = false // هل نطلب مايك السماعة الآن، أم ننتظر تسجيلاً؟
+    private var lastRecordingAt = 0L
     private var failures = 0
     private var lastAttempt = 0L
     private val recentSteals = ArrayDeque<Long>()
@@ -87,7 +90,8 @@ class BluetoothMicService : Service() {
             AppState.load(this)
             AppState.enabled.value = true
             AppState.log(R.string.log_started)
-            routing.startObserving(worker, ::reportRecordings, ::evaluate)
+            routing.startObserving(worker, watchRecordings = true, ::evaluate)
+            scope.launch { AppState.onDemand.drop(1).collect { evaluate() } }
             scope.launch {
                 AppState.selectedKey.drop(1).collect {
                     autoAddress = null
@@ -112,6 +116,7 @@ class BluetoothMicService : Service() {
         if (started) {
             AppState.enabled.value = false
             AppState.locked.value = false
+            AppState.standby.value = false
             AppState.pinnedKey.value = null
             AppState.log(R.string.log_stopped)
         }
@@ -132,6 +137,8 @@ class BluetoothMicService : Service() {
             if (pinned == null && auto != null) devices.firstOrNull { it.key.endsWith("|$auto") }
             else AppState.targetOf(devices, pinned ?: AppState.selectedKey.value)
         val current = AppState.current.value
+        val recordings = routing.micRecordings()
+        val wanted = isMicWanted(recordings)
 
         when {
             target == null -> onNoHeadset()
@@ -140,11 +147,18 @@ class BluetoothMicService : Service() {
                 worker.removeCallbacks(stopAfterDisconnect)
                 targetKey = target.key
                 AppState.pinnedKey.value = target.key
-                failures = 0
-                recentSteals.clear()
-                AppState.log(R.string.log_routing, target, target.profile.label)
-                attempt(target)
+                if (wanted) {
+                    engage(target)
+                } else {
+                    if (engaged) disengage()
+                    AppState.log(R.string.log_ready, target)
+                }
             }
+            !wanted -> if (engaged) {
+                disengage()
+                AppState.log(R.string.log_released)
+            }
+            !engaged -> engage(target)
             current?.key == target.key -> {
                 routing.hold()
                 if (!locked) {
@@ -157,7 +171,40 @@ class BluetoothMicService : Service() {
             SystemClock.elapsedRealtime() - lastAttempt >= retryDelay() -> onAttemptFailed(target)
             // وإلا فالمحاولة السابقة ما زالت جارية، لأن فتح قناة SCO يستغرق لحظات
         }
+        AppState.standby.value = target != null && !engaged
+        reportRecordings(recordings)
         updateNotification(target)
+    }
+
+    /**
+     * البلوتوث التقليدي لا يجمع بين المايك وجودة الموسيقى الكاملة، لذلك لا نفتح المايك إلا
+     * أثناء التسجيل، ثم ننتظر قليلاً بعده كي لا نقطع تسجيلاً توقف لحظة وعاد.
+     */
+    private fun isMicWanted(recordings: List<AudioRecordingConfiguration>): Boolean {
+        if (!AppState.onDemand.value) return true
+        val now = SystemClock.elapsedRealtime()
+        if (recordings.isNotEmpty()) {
+            lastRecordingAt = now
+            return true
+        }
+        if (!engaged || now - lastRecordingAt >= RELEASE_MS) return false
+        worker.postDelayed(::evaluate, RELEASE_MS)
+        return true
+    }
+
+    private fun engage(target: AudioRoute) {
+        engaged = true
+        failures = 0
+        recentSteals.clear()
+        AppState.log(R.string.log_routing, target, target.profile.label)
+        attempt(target)
+    }
+
+    /** يعيد السماعة إلى وضع الموسيقى. */
+    private fun disengage() {
+        engaged = false
+        setLocked(false)
+        routing.release()
     }
 
     /** غيّر النظام أو تطبيق آخر جهاز الاتصال بينما السماعة ما زالت متصلة. */
@@ -203,8 +250,7 @@ class BluetoothMicService : Service() {
     private fun onNoHeadset() {
         if (targetKey == null) return
         targetKey = null
-        setLocked(false)
-        routing.release()
+        disengage()
         AppState.log(R.string.log_disconnected)
         worker.postDelayed(stopAfterDisconnect, DISCONNECT_GRACE_MS)
     }
@@ -221,25 +267,35 @@ class BluetoothMicService : Service() {
     private fun retryDelay() = (RETRY_MS * (failures + 1)).coerceAtMost(MAX_RETRY_MS)
 
     private fun setLocked(value: Boolean) {
+        if (value) {
+            lockedAt = SystemClock.elapsedRealtime()
+            worker.postDelayed(::evaluate, SETTLE_MS) // لفحص المايك المستخدم بعد استقراره
+        }
         locked = value
         AppState.locked.value = value
     }
 
     /** يسجّل الميكروفون الذي تستخدمه التطبيقات الأخرى فعلياً (يخفي أندرويد أسماء التطبيقات). */
-    private fun reportRecordings(configs: List<AudioRecordingConfiguration>) {
-        val routes = configs
-            .filter { it.clientAudioSessionId != MicTester.sessionId }
-            .mapNotNull { config -> config.audioDevice?.let { config.clientAudioSessionId to it.toRoute() } }
-        for ((session, route) in routes) {
-            if ((session to route.key) in seenRecordings) continue
-            val wrongMic = targetKey != null && !route.profile.isBluetooth
-            AppState.log(
-                if (wrongMic) R.string.log_recording_wrong else R.string.log_recording,
-                route,
-                kind = if (wrongMic) LogKind.ERROR else LogKind.INFO,
-            )
+    private fun reportRecordings(recordings: List<AudioRecordingConfiguration>) {
+        // يبدأ التسجيل من مايك الهاتف ثم ينتقل، فلا نحكم بالتجاهل قبل أن يستقر التوجيه
+        val settled = locked && SystemClock.elapsedRealtime() - lockedAt >= SETTLE_MS
+        val seen = mutableSetOf<Pair<Int, String>>()
+        for (config in recordings) {
+            if (config.clientAudioSessionId == MicTester.sessionId) continue
+            val route = config.audioDevice?.toRoute() ?: continue
+            val id = config.clientAudioSessionId to route.key
+            val wrongMic = !route.profile.isBluetooth
+            if (id !in seenRecordings) {
+                if (wrongMic && !settled) continue
+                AppState.log(
+                    if (wrongMic) R.string.log_recording_wrong else R.string.log_recording,
+                    route,
+                    kind = if (wrongMic) LogKind.ERROR else LogKind.INFO,
+                )
+            }
+            seen += id
         }
-        seenRecordings = routes.map { (session, route) -> session to route.key }.toSet()
+        seenRecordings = seen
     }
 
     // ---------------------------------------------------------------- الإشعار
@@ -266,6 +322,7 @@ class BluetoothMicService : Service() {
         val details = target?.let { "${it.name(this)} • ${it.profile.label}" }.orEmpty()
         val content = when {
             target == null -> text(R.string.notif_waiting) to text(R.string.notif_none)
+            !engaged -> text(R.string.notif_ready) to details
             locked -> text(R.string.notif_locked) to details
             else -> text(R.string.notif_routing) to details
         }
@@ -307,6 +364,8 @@ class BluetoothMicService : Service() {
         private const val AUTO_START_WAIT_MS = 20_000L
         private const val WATCHDOG_MS = 3_000L
         private const val DISCONNECT_GRACE_MS = 10_000L
+        private const val RELEASE_MS = 1_500L
+        private const val SETTLE_MS = 1_500L
         private const val CONFIRM_MS = 400L
         private const val RETRY_MS = 4_000L
         private const val MAX_RETRY_MS = 30_000L

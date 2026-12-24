@@ -55,6 +55,7 @@ object AppState {
     private const val PREFS = "settings"
     private const val KEY_TARGET = "target"
     private const val KEY_AUTO = "auto_start"
+    private const val KEY_ON_DEMAND = "on_demand"
     private const val MAX_LOG = 100
 
     /** هل خدمة الإجبار تعمل الآن؟ */
@@ -82,6 +83,14 @@ object AppState {
     /** هل تعمل الخدمة تلقائياً عند اتصال سماعة؟ */
     val autoStart: StateFlow<Boolean> = _autoStart.asStateFlow()
 
+    private val _onDemand = MutableStateFlow(true)
+
+    /** true: نحوّل إلى مايك السماعة أثناء التسجيل فقط، فتبقى جودة الموسيقى كاملة. */
+    val onDemand: StateFlow<Boolean> = _onDemand.asStateFlow()
+
+    /** السماعة جاهزة، ولا تطبيق يسجّل الآن. */
+    val standby = MutableStateFlow(false)
+
     private val _log = MutableStateFlow<List<LogEntry>>(emptyList())
     val log: StateFlow<List<LogEntry>> = _log.asStateFlow()
     private val nextId = AtomicLong()
@@ -89,6 +98,12 @@ object AppState {
     fun load(context: Context) {
         _selectedKey.value = prefs(context).getString(KEY_TARGET, null)
         _autoStart.value = prefs(context).getBoolean(KEY_AUTO, true)
+        _onDemand.value = prefs(context).getBoolean(KEY_ON_DEMAND, true)
+    }
+
+    fun setOnDemand(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ON_DEMAND, value).apply()
+        _onDemand.value = value
     }
 
     fun setAutoStart(context: Context, value: Boolean) {

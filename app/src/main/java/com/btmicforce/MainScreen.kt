@@ -96,6 +96,7 @@ fun MainScreen(
     onTest: () -> Unit,
     onSwitchLanguage: () -> Unit,
     onAutoStart: (Boolean) -> Unit,
+    onMusicQuality: (Boolean) -> Unit,
 ) {
     val enabled by AppState.enabled.collectAsStateWithLifecycle()
     val locked by AppState.locked.collectAsStateWithLifecycle()
@@ -104,6 +105,8 @@ fun MainScreen(
     val selectedKey by AppState.selectedKey.collectAsStateWithLifecycle()
     val log by AppState.log.collectAsStateWithLifecycle()
     val test by MicTester.state.collectAsStateWithLifecycle()
+    val standby by AppState.standby.collectAsStateWithLifecycle()
+    val onDemand by AppState.onDemand.collectAsStateWithLifecycle()
     val autoStart by AppState.autoStart.collectAsStateWithLifecycle()
     val pinnedKey by AppState.pinnedKey.collectAsStateWithLifecycle()
     val target = AppState.targetOf(devices, pinnedKey ?: selectedKey)
@@ -132,8 +135,13 @@ fun MainScreen(
                 item { PermissionCard(missingPermissions, onGrantPermissions) }
             }
             item { StatusCard(target, current) }
-            item { ToggleCard(enabled, locked, target != null, onToggle) }
-            item { AutoStartCard(autoStart, onAutoStart) }
+            item { ToggleCard(enabled, locked, standby, target != null, onToggle) }
+            item {
+                Section {
+                    SettingRow(R.string.auto_title, R.string.auto_hint, autoStart, onAutoStart)
+                    SettingRow(R.string.music_title, R.string.music_hint, onDemand, onMusicQuality)
+                }
+            }
             // تظهر أيضاً لجهاز وحيد لم يُختر تلقائياً، كالساعة، ليتمكن المستخدم من اختياره
             if (devices.size > 1 || (devices.isNotEmpty() && target == null)) {
                 item { DevicePicker(devices, target?.key, onSelect) }
@@ -203,7 +211,13 @@ private fun StatusCard(target: AudioRoute?, current: AudioRoute?) = Section {
 
 /** الزر الرئيسي: البطاقة كلها قابلة للنقر. */
 @Composable
-private fun ToggleCard(enabled: Boolean, locked: Boolean, hasHeadset: Boolean, onToggle: () -> Unit) {
+private fun ToggleCard(
+    enabled: Boolean,
+    locked: Boolean,
+    standby: Boolean,
+    hasHeadset: Boolean,
+    onToggle: () -> Unit,
+) {
     val container by animateColorAsState(
         if (enabled) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainer,
@@ -228,6 +242,7 @@ private fun ToggleCard(enabled: Boolean, locked: Boolean, hasHeadset: Boolean, o
                     when {
                         !enabled -> stringResource(R.string.toggle_off)
                         !hasHeadset -> stringResource(R.string.toggle_waiting)
+                        standby -> stringResource(R.string.toggle_ready)
                         locked -> stringResource(R.string.toggle_locked)
                         else -> stringResource(R.string.toggle_routing)
                     },
@@ -240,21 +255,22 @@ private fun ToggleCard(enabled: Boolean, locked: Boolean, hasHeadset: Boolean, o
 }
 
 @Composable
-private fun AutoStartCard(checked: Boolean, onChange: (Boolean) -> Unit) = Surface(
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    shape = RoundedCornerShape(20.dp),
-    modifier = Modifier.fillMaxWidth(),
+private fun SettingRow(
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) = Row(
+    Modifier
+        .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+        .heightIn(min = 56.dp),
+    verticalAlignment = Alignment.CenterVertically,
 ) {
-    Row(
-        Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.auto_title), style = MaterialTheme.typography.titleMedium)
-            Hint(stringResource(R.string.auto_hint))
-        }
-        Switch(checked = checked, onCheckedChange = null)
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        Hint(stringResource(hint))
     }
+    Switch(checked = checked, onCheckedChange = null)
 }
 
 @Composable

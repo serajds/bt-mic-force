@@ -8,12 +8,13 @@ Many apps, such as voice message recorders, keep using the phone's own microphon
 
 <p>
   <img src="docs/screenshot-en.png" width="280" alt="Main screen in English, with the headset mic locked">
-  <img src="docs/screenshot-ar.png" width="280" alt="Main screen in Arabic, with the headset mic locked">
+  <img src="docs/screenshot-ar.png" width="280" alt="Main screen in Arabic, ready and waiting for an app to record">
 </p>
 
 ## Features
 
 - **One switch** to lock the microphone to your headset (Bluetooth SCO or BLE Audio).
+- **Keeps music quality:** the headset mic is used only while an app is recording. Turn this off to keep the mic locked all the time.
 - **Starts automatically** when your headset connects, even if the app is closed. You can turn this off.
 - **Automatic recovery:** if the system or another app changes the route, the app restores it and logs the event.
 - **Stays with your headset:** if it disconnects, the app returns audio to the system and turns itself off after 10 seconds. It never jumps to another device, such as a smartwatch.
@@ -46,13 +47,14 @@ Run the mic test once with the switch off and once with it on. The reported micr
 
 - **Results depend on the phone.** WhatsApp voice messages work on the author's phone, but manufacturers handle audio routing differently.
 - **Regular phone calls**, and apps that choose a microphone themselves, may ignore the routing. A normal app can't override them; that may need Shizuku/ADB or root, which this app doesn't use.
-- **Music quality drops while the switch is on**, because Bluetooth runs in call mode. Turn it off when you don't need the mic.
+- **Sound quality drops while recording**, because classic Bluetooth can't deliver full music quality and the mic at the same time.
+- **The first second of a recording may come from the phone's mic** while Bluetooth switches over. To avoid this, turn off **Keep music quality**; music will then stay in call quality.
 - **Smartwatches, cars and speakers never start the app automatically.** It goes by the device type each one reports, so a headset that reports the wrong type must be picked by hand once.
 - **Battery savers can stop the service.** On phones such as Samsung and Xiaomi, exclude the app from battery optimization if it stops by itself.
 
 ## How it works
 
-1. A `connectedDevice` foreground service calls `AudioManager.setCommunicationDevice()` with the headset.
+1. A `connectedDevice` foreground service watches for recordings with `AudioRecordingCallback`. When one starts, it calls `AudioManager.setCommunicationDevice()` with the headset, and releases it shortly after the recording ends.
 2. It plays a silent voice-communication track, because Android may ignore the request of an app with no active audio.
 3. `OnCommunicationDeviceChangedListener`, `AudioDeviceCallback` and a 3-second check detect route changes, and the service reapplies the headset. If another app keeps fighting for the route, it slows down to avoid choppy audio.
 

@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.MediaRecorder
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -39,7 +40,7 @@ import java.time.Duration
 
 /** يحاكي سرقة النظام لمسار الصوت ويتحقق من أن الخدمة تستعيده. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 36], qualifiers = "ar-w400dp-h1250dp-xhdpi")
+@Config(sdk = [31, 36], qualifiers = "ar-w400dp-h1400dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RoutingTest {
 
@@ -73,6 +74,7 @@ class RoutingTest {
         AppState.clearLog()
         AppState.select(app, null)
         AppState.setAutoStart(app, true)
+        AppState.setOnDemand(app, false)
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, headset))
         service = Robolectric.buildService(BluetoothMicService::class.java, Intent()).create()
     }
@@ -135,6 +137,39 @@ class RoutingTest {
         advance(10)
         assertTrue(audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
         assertTrue(shadowOf(service.get()).isStoppedBySelf)
+    }
+
+    @Test
+    fun usesHeadsetMicOnlyWhileRecording() {
+        fun record(vararg sources: Int) = shadowOf(audio).setActiveRecordingConfigurations(
+            sources.mapIndexed { i, source ->
+                shadowOf(audio).createActiveRecordingConfiguration(100 + i, source, "other.app")
+            },
+            true,
+        )
+        AppState.setOnDemand(app, true)
+        service.startCommand(0, 1)
+        advance(4)
+        assertTrue(AppState.standby.value)
+        assertTrue(audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        compose.waitForIdle()
+        screenshot("standby")
+
+        record(1999) // HOTWORD: مستمع دائم وليس تسجيلاً
+        advance(4)
+        assertTrue(AppState.standby.value)
+
+        record(MediaRecorder.AudioSource.MIC)
+        advance(1)
+        assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, audio.communicationDevice?.type)
+        assertTrue(AppState.locked.value)
+        advance(30) // يبقى ثابتاً في التسجيل الطويل
+        assertTrue(AppState.locked.value)
+
+        record()
+        advance(4)
+        assertTrue(audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        assertTrue(AppState.standby.value)
     }
 
     private fun bond(name: String, deviceClass: Int): BluetoothDevice {

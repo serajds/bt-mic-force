@@ -39,7 +39,7 @@
     <!-- الحدود -->
     <string name="limits_title">حدود الإجبار</string>
     <string name="limits_apps">المكالمات العادية (Telecom) وبعض التطبيقات التي تختار الميكروفون بنفسها قد لا تستجيب، ويختلف ذلك حسب الهاتف. فرض التوجيه عليها بالكامل قد يحتاج إلى صلاحيات Shizuku/ADB أو Root، وهي غير مستخدمة في هذا التطبيق.</string>
-    <string name="limits_quality">أثناء التفعيل تنخفض جودة الموسيقى في السماعة، لأن البلوتوث يعمل بوضع المكالمات.</string>
+    <string name="limits_quality">لا يستطيع البلوتوث الجمع بين المايك وجودة الموسيقى الكاملة، لذلك تنخفض الجودة أثناء التسجيل.</string>
 
     <!-- الأذونات -->
     <string name="permissions_missing">أذونات ناقصة</string>
@@ -81,4 +81,10 @@
     <string name="notif_locked">المايك مثبّت على السماعة</string>
     <string name="notif_routing">جارٍ التوجيه إلى السماعة</string>
     <string name="notif_stop">إيقاف</string>
+    <string name="music_title">الحفاظ على جودة الموسيقى</string>
+    <string name="music_hint">يستخدم مايك السماعة أثناء التسجيل فقط. قد تُلتقط أول ثانية من مايك الهاتف</string>
+    <string name="toggle_ready">جاهز، ويتحول إلى مايك السماعة عند التسجيل</string>
+    <string name="log_ready">%1$s جاهزة، وستُستخدم عندما يبدأ أي تطبيق بالتسجيل</string>
+    <string name="log_released">انتهى التسجيل، وعادت جودة الموسيقى</string>
+    <string name="notif_ready">جاهز للتسجيل</string>
 </resources>
