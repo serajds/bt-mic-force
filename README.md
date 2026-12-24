@@ -8,6 +8,8 @@ Many apps, such as voice message recorders, keep using the phone's own microphon
 
 **No root. No ads. No internet permission.**
 
+[العربية](#arabic) · [Common questions](#common-questions)
+
 <p>
   <img src="docs/screenshot-en.png" width="280" alt="Main screen in English, with the headset mic locked">
   <img src="docs/screenshot-ar.png" width="280" alt="Main screen in Arabic, ready and waiting for an app to record">
@@ -38,6 +40,22 @@ Requires **Android 12 or later** and a Bluetooth headset with a microphone.
 
 Run the mic test once with the switch off and once with it on. The reported microphone should change to your headset.
 
+<a id="arabic"></a>
+
+<h2 dir="rtl">بالعربية: واتساب يسجل من مايك الهاتف وليس من السماعة؟</h2>
+
+<p dir="rtl">إذا كانت سماعة البلوتوث متصلة وتسمع الصوت منها، لكن الرسائل الصوتية تُسجَّل من ميكروفون الهاتف، فهذا التطبيق يحل المشكلة. يجعل هاتفك يستخدم مايك السماعة أثناء التسجيل، ثم يعيد الصوت إلى جودته الكاملة بعده.</p>
+
+<ul dir="rtl">
+  <li>مجاني ومفتوح المصدر، دون روت أو إعلانات أو اتصال بالإنترنت.</li>
+  <li>يعمل تلقائياً عند ربط السماعة، ويتوقف عند فصلها.</li>
+  <li>واجهة عربية كاملة، واختبار يخبرك أي مايك استُخدم فعلاً.</li>
+</ul>
+
+<p dir="rtl"><b>التثبيت:</b> نزّل الملف <a href="../../releases/latest">BTMicForce.apk من آخر إصدار</a>، وافتحه على هاتفك، وامنحه الأذونات، ثم اربط السماعة وشغّل «تفعيل إجبار مايك السماعة». يحتاج إلى أندرويد 12 أو أحدث.</p>
+
+<p dir="rtl">تختلف النتيجة حسب الهاتف، وقد لا يؤثر التطبيق في المكالمات العادية.</p>
+
 ## Permissions
 
 | Permission | Why it's needed |
@@ -54,6 +72,28 @@ Run the mic test once with the switch off and once with it on. The reported micr
 - **The first second of a recording may come from the phone's mic** while Bluetooth switches over. To avoid this, turn off **Keep music quality**; music will then stay in call quality.
 - **Smartwatches, cars and speakers never start the app automatically.** It goes by the device type each one reports, so a headset that reports the wrong type must be picked by hand once.
 - **Battery savers can stop the service.** On phones such as Samsung and Xiaomi, exclude the app from battery optimization if it stops by itself.
+
+## Common questions
+
+### Why does WhatsApp record voice messages from the phone's mic instead of my Bluetooth headset?
+
+Playing sound through a headset and recording from it are separate Bluetooth connections. Many apps never ask Android for the second one, so they record from the phone even while you hear audio in your headset. BT Mic Force makes that request for them.
+
+### My Bluetooth headset mic works in calls but not in voice messages. Why?
+
+Calling apps switch the headset to call mode themselves. Voice message recorders often don't. That is the case this app is made for.
+
+### WhatsApp says "Can't record voice messages during a phone call". Is this app causing it?
+
+It shouldn't. That message appears when an app puts the phone in call mode, and BT Mic Force avoids that mode. If you see it, check for an active call or another audio routing app.
+
+### Why does music sound bad when the headset mic is on?
+
+Classic Bluetooth lowers the sound quality while the mic is in use. Leave **Keep music quality** on, and the mic is used only while an app is recording.
+
+### Do I need root?
+
+No.
 
 ## How it works
 
