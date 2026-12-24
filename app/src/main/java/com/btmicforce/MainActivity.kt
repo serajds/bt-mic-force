@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
                     onTest = ::testMicrophone,
                     onSwitchLanguage = ::switchLanguage,
                     onMusicQuality = { AppState.setOnDemand(this, it) },
+                    onShareLog = ::shareLog,
                     onAutoStart = { AppState.setAutoStart(this, it) },
                 )
             }
@@ -104,6 +105,20 @@ class MainActivity : ComponentActivity() {
         } else {
             withPermission(Manifest.permission.BLUETOOTH_CONNECT) { BluetoothMicService.start(this) }
         }
+    }
+
+    /** يشارك السجل مع معلومات الهاتف اللازمة لفهم أي بلاغ. لا يُرسل شيء قبل أن يختار المستخدم الوجهة. */
+    private fun shareLog() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        val events = AppState.log.value.asReversed().joinToString("\n") { "${it.time}  ${it.text(this)}" }
+        val report = """
+            |BT Mic Force $version
+            |${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}
+            |Keep music quality: ${AppState.onDemand.value}, auto start: ${AppState.autoStart.value}
+            |
+        """.trimMargin() + "\n" + events
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
+        startActivity(Intent.createChooser(send, null))
     }
 
     private fun testMicrophone() {

@@ -15,13 +15,16 @@ android {
         applicationId = "com.btmicforce"
         minSdk = 31 // أندرويد 12: أول إصدار يوفّر setCommunicationDevice
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // حذف الكود والموارد غير المستخدمة لتصغير الملف
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // توقيع بمفتاح التطوير المحلي: يكفي للتثبيت اليدوي، ولا يصلح للنشر على المتجر
             signingConfig = signingConfigs.getByName("debug")
         }

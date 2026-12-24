@@ -18,8 +18,9 @@ Many apps, such as voice message recorders, keep using the phone's own microphon
 - **Starts automatically** when your headset connects, even if the app is closed. You can turn this off.
 - **Automatic recovery:** if the system or another app changes the route, the app restores it and logs the event.
 - **Stays with your headset:** if it disconnects, the app returns audio to the system and turns itself off after 10 seconds. It never jumps to another device, such as a smartwatch.
+- **Quick Settings tile** to turn it on or off without opening the app. Edit your Quick Settings panel to add it.
 - **5-second mic test** that records, plays back, and tells you which microphone was really used.
-- **Live log** that also shows when another app is recording, and from which microphone.
+- **Live log** that also shows when another app is recording, and from which microphone. Share it with one tap when reporting a problem.
 - **Headset picker** when more than one headset is connected.
 - **Persistent notification** with the headset name and a Stop button.
 - **English and Arabic**, with full right-to-left support and a dark Material 3 design.
@@ -65,6 +66,7 @@ The app deliberately leaves the audio mode at `MODE_NORMAL`. With `MODE_IN_COMMU
 | [`BluetoothMicService.kt`](app/src/main/java/com/btmicforce/BluetoothMicService.kt) | Foreground service, recovery logic, notification |
 | [`AudioRoutingHelper.kt`](app/src/main/java/com/btmicforce/AudioRoutingHelper.kt) | All `AudioManager` calls |
 | [`HeadsetConnectedReceiver.kt`](app/src/main/java/com/btmicforce/HeadsetConnectedReceiver.kt) | Automatic start |
+| [`MicTileService.kt`](app/src/main/java/com/btmicforce/MicTileService.kt) | Quick Settings tile |
 | [`MicTester.kt`](app/src/main/java/com/btmicforce/MicTester.kt) | The 5-second mic test |
 | [`MainScreen.kt`](app/src/main/java/com/btmicforce/MainScreen.kt) | Jetpack Compose UI |
 | [`AppLanguage.kt`](app/src/main/java/com/btmicforce/AppLanguage.kt) | Language switching |
@@ -84,7 +86,7 @@ Local builds are signed with your own debug key, so uninstall the released versi
 
 ## Contributing
 
-Reports from other phones are very welcome. Please open an issue with your phone model, Android version, headset, and a screenshot of the event log.
+Reports from other phones are very welcome. Please open an issue with your headset model and the event log. The **Share** button above the log includes your phone model and Android version.
 
 ## Author
 

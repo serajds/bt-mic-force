@@ -14,6 +14,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaRecorder
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.core.content.IntentCompat
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -170,6 +171,32 @@ class RoutingTest {
         advance(4)
         assertTrue(audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
         assertTrue(AppState.standby.value)
+    }
+
+    @Test
+    fun tileStartsAndStopsService() {
+        val tile = Robolectric.buildService(MicTileService::class.java).create().get()
+        tile.onClick()
+        assertEquals(BluetoothMicService::class.java.name, shadowOf(app).nextStartedService?.component?.className)
+
+        service.startCommand(0, 1)
+        advance(1)
+        tile.onClick()
+        assertEquals(BluetoothMicService::class.java.name, shadowOf(app).nextStoppedService?.component?.className)
+    }
+
+    @Test
+    fun sharesLogWithPhoneDetails() {
+        service.startCommand(0, 1)
+        advance(1)
+        compose.waitForIdle()
+        compose.onNodeWithText("مشاركة").performClick()
+        val chooser = shadowOf(app).nextStartedActivity
+        val send = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)
+        val text = send?.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+        assertTrue(text, text.startsWith("BT Mic Force "))
+        assertTrue(text, "Android " + android.os.Build.VERSION.RELEASE in text)
+        assertTrue(text, "بدأت خدمة إجبار الميكروفون" in text)
     }
 
     private fun bond(name: String, deviceClass: Int): BluetoothDevice {

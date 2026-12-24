@@ -11,7 +11,7 @@
     <string name="not_connected">Not connected</string>
     <string name="headset_ready">Your headset is ready to use</string>
     <string name="connect_headset">Connect a Bluetooth headset that has a microphone</string>
-    <string name="active_profile">Active profile</string>
+    <string name="active_profile">Microphone in use</string>
 
     <!-- Main toggle -->
     <string name="toggle_title">Force headset mic</string>
@@ -89,4 +89,12 @@
     <string name="log_ready">%1$s is ready and will be used when an app records</string>
     <string name="log_released">Recording ended. Music quality restored</string>
     <string name="notif_ready">Ready for recording</string>
+    <string name="route_headset">Headset (%1$s)</string>
+    <string name="route_music">None, music mode</string>
+    <string name="route_phone">Phone (Built-in)</string>
+    <string name="log_share">Share</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_ready">Ready</string>
+    <string name="tile_recording">Headset mic in use</string>
+    <string name="tile_waiting">Waiting for headset</string>
 </resources>

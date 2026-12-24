@@ -97,6 +97,7 @@ fun MainScreen(
     onSwitchLanguage: () -> Unit,
     onAutoStart: (Boolean) -> Unit,
     onMusicQuality: (Boolean) -> Unit,
+    onShareLog: () -> Unit,
 ) {
     val enabled by AppState.enabled.collectAsStateWithLifecycle()
     val locked by AppState.locked.collectAsStateWithLifecycle()
@@ -134,7 +135,7 @@ fun MainScreen(
             if (missingPermissions.isNotEmpty()) {
                 item { PermissionCard(missingPermissions, onGrantPermissions) }
             }
-            item { StatusCard(target, current) }
+            item { StatusCard(target, current, standby) }
             item { ToggleCard(enabled, locked, standby, target != null, onToggle) }
             item {
                 Section {
@@ -148,7 +149,7 @@ fun MainScreen(
             }
             item { TestCard(test, onTest) }
             item { LimitsCard() }
-            item { LogHeader(log.isNotEmpty()) }
+            item { LogHeader(log.isNotEmpty(), onShareLog) }
             if (log.isEmpty()) {
                 item {
                     Text(
@@ -165,7 +166,7 @@ fun MainScreen(
 
 /** بطاقة الحالة: السماعة المتصلة، والمسار النشط فعلياً. */
 @Composable
-private fun StatusCard(target: AudioRoute?, current: AudioRoute?) = Section {
+private fun StatusCard(target: AudioRoute?, current: AudioRoute?, standby: Boolean) = Section {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconBadge(R.drawable.ic_bluetooth, active = target != null)
         Column(Modifier.padding(start = 14.dp)) {
@@ -194,7 +195,12 @@ private fun StatusCard(target: AudioRoute?, current: AudioRoute?) = Section {
         // عندما لا يحدد النظام جهاز اتصال فهو يستخدم ميكروفون الهاتف
         val profile = current?.profile ?: Profile.BUILT_IN
         Text(
-            profile.label,
+            when {
+                profile.isBluetooth -> stringResource(R.string.route_headset, profile.label)
+                standby -> stringResource(R.string.route_music)
+                profile == Profile.BUILT_IN -> stringResource(R.string.route_phone)
+                else -> profile.label
+            },
             style = MaterialTheme.typography.labelLarge,
             color = if (profile.isBluetooth) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onSurface,
@@ -382,13 +388,18 @@ private fun PermissionCard(missing: List<Int>, onGrant: () -> Unit) = Section {
 }
 
 @Composable
-private fun LogHeader(canClear: Boolean) = Row(
+private fun LogHeader(hasEvents: Boolean, onShare: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 48.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
 ) {
     SectionTitle(stringResource(R.string.log_title))
-    if (canClear) TextButton(onClick = AppState::clearLog) { Text(stringResource(R.string.log_clear)) }
+    if (hasEvents) {
+        Row {
+            TextButton(onClick = onShare) { Text(stringResource(R.string.log_share)) }
+            TextButton(onClick = AppState::clearLog) { Text(stringResource(R.string.log_clear)) }
+        }
+    }
 }
 
 @Composable

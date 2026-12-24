@@ -9,7 +9,7 @@
     <string name="not_connected">غير متصل</string>
     <string name="headset_ready">السماعة جاهزة للاستخدام</string>
     <string name="connect_headset">صِل سماعة بلوتوث تحتوي على ميكروفون</string>
-    <string name="active_profile">البروفايل النشط</string>
+    <string name="active_profile">المايك المستخدم</string>
 
     <!-- الزر الرئيسي -->
     <string name="toggle_title">تفعيل إجبار مايك السماعة</string>
@@ -87,4 +87,12 @@
     <string name="log_ready">%1$s جاهزة، وستُستخدم عندما يبدأ أي تطبيق بالتسجيل</string>
     <string name="log_released">انتهى التسجيل، وعادت جودة الموسيقى</string>
     <string name="notif_ready">جاهز للتسجيل</string>
+    <string name="route_headset">السماعة (%1$s)</string>
+    <string name="route_music">لا شيء، وضع الموسيقى</string>
+    <string name="route_phone">الهاتف (Built-in)</string>
+    <string name="log_share">مشاركة</string>
+    <string name="tile_off">متوقف</string>
+    <string name="tile_ready">جاهز</string>
+    <string name="tile_recording">مايك السماعة مستخدم</string>
+    <string name="tile_waiting">بانتظار السماعة</string>
 </resources>
