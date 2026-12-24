@@ -1,13 +1,12 @@
 package com.btmicforce
 
 import android.view.View
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -31,11 +29,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -54,30 +50,32 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.sqrt
 
-private val Colors = darkColorScheme(
-    primary = Color(0xFF5EDBC7),
-    onPrimary = Color(0xFF00201C),
-    primaryContainer = Color(0xFF0F4F46),
-    onPrimaryContainer = Color(0xFFB8F5E9),
-    secondaryContainer = Color(0xFF263B38),
-    onSecondaryContainer = Color(0xFFCDE8E2),
-    tertiary = Color(0xFFF2C063),
-    background = Color(0xFF0D1214),
-    onBackground = Color(0xFFE2E8E7),
-    surface = Color(0xFF0D1214),
-    onSurface = Color(0xFFE2E8E7),
-    onSurfaceVariant = Color(0xFFA5B3B1),
-    surfaceContainer = Color(0xFF172023),
-    surfaceContainerHighest = Color(0xFF2A3639),
-    error = Color(0xFFFFB4AB),
+private val Colors = lightColorScheme(
+    primary = Color(0xFF0B7367),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFA9DDD3),
+    onPrimaryContainer = Color(0xFF00201C),
+    secondaryContainer = Color(0xFFD5EAE6),
+    onSecondaryContainer = Color(0xFF0B3F39),
+    tertiary = Color(0xFF9A4A00),
+    background = Color(0xFFE8F0EE),
+    onBackground = Color(0xFF17211F),
+    surface = Color(0xFFE8F0EE),
+    onSurface = Color(0xFF17211F),
+    onSurfaceVariant = Color(0xFF4A5B58),
+    surfaceContainer = Color.White,
+    surfaceContainerHighest = Color(0xFFDDE7E5),
+    outline = Color(0xFF6B7C79),
+    error = Color(0xFFB3261E),
 )
 
-/** سمة داكنة دائماً، واتجاه الكتابة يتبع لغة التطبيق المختارة لا لغة الهاتف. */
+/** سمة ورقية فاتحة دائماً، واتجاه الكتابة يتبع لغة التطبيق المختارة لا لغة الهاتف. */
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     val rtl = LocalConfiguration.current.layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -114,14 +112,24 @@ fun MainScreen(
     val pinnedKey by AppState.pinnedKey.collectAsStateWithLifecycle()
     val target = AppState.targetOf(devices, pinnedKey ?: selectedKey)
 
-    Scaffold(bottomBar = { Signature() }) { insets ->
+    Scaffold(
+        modifier = Modifier.creasedPaper(MaterialTheme.colorScheme.background),
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        bottomBar = { Signature() },
+    ) { insets ->
         LazyColumn(
             modifier = Modifier.padding(insets),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painterResource(R.drawable.ic_origami_headset),
+                        contentDescription = null,
+                        Modifier.padding(end = 12.dp).size(64.dp),
+                    )
                     Text(
                         stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineSmall,
@@ -171,7 +179,7 @@ fun MainScreen(
 @Composable
 private fun StatusCard(target: AudioRoute?, current: AudioRoute?, standby: Boolean) = Section {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(R.drawable.ic_bluetooth, active = target != null)
+        PaperBadge(R.drawable.ic_bluetooth, active = target != null)
         Column(Modifier.padding(start = 14.dp)) {
             Text(
                 if (target != null) stringResource(R.string.connected_to, target.name(LocalContext.current)) else stringResource(R.string.not_connected),
@@ -208,7 +216,7 @@ private fun StatusCard(target: AudioRoute?, current: AudioRoute?, standby: Boole
             color = if (profile.isBluetooth) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .clip(CircleShape)
+                .clip(PaperButtonShape)
                 .background(
                     if (profile.isBluetooth) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceContainerHighest
@@ -228,11 +236,16 @@ private fun ToggleCard(
     onToggle: () -> Unit,
 ) {
     val container by animateColorAsState(
-        if (enabled) MaterialTheme.colorScheme.primaryContainer
+        if (enabled) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.surfaceContainer,
         label = "toggle",
     )
-    Surface(color = container, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+    PaperSheet(
+        color = container,
+        contentColor = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        flap = if (enabled) Color(0xFFF0785A) else MaterialTheme.colorScheme.primaryContainer,
+        faceted = if (enabled) 1f else 0f,
+    ) {
         Row(
             Modifier
                 .toggleable(value = enabled, role = Role.Switch, onValueChange = { onToggle() })
@@ -240,7 +253,7 @@ private fun ToggleCard(
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBadge(R.drawable.ic_mic, active = enabled)
+            PaperBadge(R.drawable.ic_mic, active = enabled, onColor = enabled)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text(
                     stringResource(R.string.toggle_title),
@@ -258,7 +271,7 @@ private fun ToggleCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Switch(checked = enabled, onCheckedChange = null)
+            PaperSwitch(enabled, onColor = true)
         }
     }
 }
@@ -279,7 +292,7 @@ private fun SettingRow(
         Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
         Hint(stringResource(hint))
     }
-    Switch(checked = checked, onCheckedChange = null)
+    PaperSwitch(checked)
 }
 
 @Composable
@@ -318,11 +331,12 @@ private fun DevicePicker(devices: List<AudioRoute>, activeKey: String?, onSelect
     }
 
 @Composable
-private fun TestCard(state: TestState, onTest: () -> Unit) = Section {
+private fun TestCard(state: TestState, onTest: () -> Unit) = Section(top = 34.dp) {
     val busy = state is TestState.Recording || state is TestState.Playing
     FilledTonalButton(
         onClick = onTest,
         enabled = !busy,
+        shape = PaperButtonShape,
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
         Icon(painterResource(R.drawable.ic_mic), contentDescription = null, Modifier.size(20.dp))
@@ -368,7 +382,7 @@ private fun TestCard(state: TestState, onTest: () -> Unit) = Section {
 @Composable
 private fun TileCard(added: Boolean, onAdd: (() -> Unit)?) = Section {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(R.drawable.ic_headset_mic, active = added)
+        PaperBadge(R.drawable.ic_headset_mic, active = added)
         Column(Modifier.padding(start = 14.dp)) {
             Text(stringResource(R.string.tile_note_title), style = MaterialTheme.typography.titleMedium)
             Hint(
@@ -383,7 +397,7 @@ private fun TileCard(added: Boolean, onAdd: (() -> Unit)?) = Section {
         }
     }
     if (!added && onAdd != null) {
-        FilledTonalButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        FilledTonalButton(onClick = onAdd, shape = PaperButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.tile_note_button))
         }
     }
@@ -412,7 +426,7 @@ private fun LimitsCard() = Section {
 private fun PermissionCard(missing: List<Int>, onGrant: () -> Unit) = Section {
     SectionTitle(stringResource(R.string.permissions_missing))
     missing.forEach { Hint("• " + stringResource(it)) }
-    Button(onClick = onGrant) { Text(stringResource(R.string.permissions_grant)) }
+    Button(onClick = onGrant, shape = PaperButtonShape) { Text(stringResource(R.string.permissions_grant)) }
 }
 
 @Composable
@@ -487,12 +501,9 @@ private fun Signature() {
 // -------------------------------------------------------------------- عناصر مشتركة
 
 @Composable
-private fun Section(content: @Composable ColumnScope.() -> Unit) = Surface(
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    shape = RoundedCornerShape(20.dp),
-    modifier = Modifier.fillMaxWidth(),
-) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+private fun Section(top: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) = PaperSheet {
+    // الهامش الجانبي أوسع كي لا يصل النص إلى الزاوية المثنية
+    Column(Modifier.padding(start = 20.dp, top = top, end = 20.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 
 @Composable
@@ -508,21 +519,3 @@ private fun Hint(text: String) = Text(
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
-
-@Composable
-private fun IconBadge(@DrawableRes icon: Int, active: Boolean) = Box(
-    Modifier
-        .size(48.dp)
-        .background(
-            if (active) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.surfaceContainerHighest,
-            CircleShape,
-        ),
-    contentAlignment = Alignment.Center,
-) {
-    Icon(
-        painterResource(icon),
-        contentDescription = null,
-        tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}

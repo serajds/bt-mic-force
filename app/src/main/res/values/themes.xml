@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_background">#5EDBC7</color>
-    <color name="background">#0D1214</color>
-    <style name="Theme.BTMicForce" parent="android:Theme.Material.NoActionBar">
+    <color name="background">#E8F0EE</color>
+    <style name="Theme.BTMicForce" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
+        <!-- يمنع الهاتف من تعتيم الورق الفاتح تلقائياً -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

@@ -23,7 +23,7 @@ Many apps, such as voice message recorders, keep using the phone's own microphon
 - **Live log** that also shows when another app is recording, and from which microphone. Share it with one tap when reporting a problem.
 - **Headset picker** when more than one headset is connected.
 - **Persistent notification** with the headset name and a Stop button.
-- **English and Arabic**, with full right-to-left support and a dark Material 3 design.
+- **English and Arabic**, with full right-to-left support and a light, origami-inspired paper design.
 
 ## Install
 
