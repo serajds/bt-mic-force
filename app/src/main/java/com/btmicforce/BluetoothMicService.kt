@@ -340,7 +340,7 @@ class BluetoothMicService : Service() {
             this, 1, stopIntent(this), PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_mic)
+            .setSmallIcon(R.drawable.ic_headset_mic)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)

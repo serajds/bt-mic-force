@@ -1,10 +1,13 @@
 package com.btmicforce
 
 import android.Manifest
+import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
                     onSwitchLanguage = ::switchLanguage,
                     onMusicQuality = { AppState.setOnDemand(this, it) },
                     onShareLog = ::shareLog,
+                    onAddTile = if (canRequestTile) ::requestTile else null,
                     onAutoStart = { AppState.setAutoStart(this, it) },
                 )
             }
@@ -104,6 +108,25 @@ class MainActivity : ComponentActivity() {
             BluetoothMicService.stop(this)
         } else {
             withPermission(Manifest.permission.BLUETOOTH_CONNECT) { BluetoothMicService.start(this) }
+        }
+    }
+
+    /** نافذة النظام لإضافة الزر متاحة من أندرويد 13؛ قبله يضيفه المستخدم من تعديل اللوحة. */
+    private val canRequestTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    private fun requestTile() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        getSystemService(StatusBarManager::class.java).requestAddTileService(
+            ComponentName(this, MicTileService::class.java),
+            getString(R.string.tile_label),
+            Icon.createWithResource(this, R.drawable.ic_headset_mic),
+            mainExecutor,
+        ) { result ->
+            if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+            ) {
+                AppState.setTileAdded(this, true)
+            }
         }
     }
 

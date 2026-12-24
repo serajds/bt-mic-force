@@ -98,6 +98,7 @@ fun MainScreen(
     onAutoStart: (Boolean) -> Unit,
     onMusicQuality: (Boolean) -> Unit,
     onShareLog: () -> Unit,
+    onAddTile: (() -> Unit)?,
 ) {
     val enabled by AppState.enabled.collectAsStateWithLifecycle()
     val locked by AppState.locked.collectAsStateWithLifecycle()
@@ -108,6 +109,7 @@ fun MainScreen(
     val test by MicTester.state.collectAsStateWithLifecycle()
     val standby by AppState.standby.collectAsStateWithLifecycle()
     val onDemand by AppState.onDemand.collectAsStateWithLifecycle()
+    val tileAdded by AppState.tileAdded.collectAsStateWithLifecycle()
     val autoStart by AppState.autoStart.collectAsStateWithLifecycle()
     val pinnedKey by AppState.pinnedKey.collectAsStateWithLifecycle()
     val target = AppState.targetOf(devices, pinnedKey ?: selectedKey)
@@ -148,6 +150,7 @@ fun MainScreen(
                 item { DevicePicker(devices, target?.key, onSelect) }
             }
             item { TestCard(test, onTest) }
+            item { TileCard(tileAdded, onAddTile) }
             item { LimitsCard() }
             item { LogHeader(log.isNotEmpty(), onShareLog) }
             if (log.isEmpty()) {
@@ -358,6 +361,31 @@ private fun TestCard(state: TestState, onTest: () -> Unit) = Section {
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium,
         )
+    }
+}
+
+/** ملاحظة عن زر الإعدادات السريعة، بالأيقونة نفسها ليتعرف عليها المستخدم في اللوحة. */
+@Composable
+private fun TileCard(added: Boolean, onAdd: (() -> Unit)?) = Section {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(R.drawable.ic_headset_mic, active = added)
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(stringResource(R.string.tile_note_title), style = MaterialTheme.typography.titleMedium)
+            Hint(
+                stringResource(
+                    when {
+                        added -> R.string.tile_note_added
+                        onAdd != null -> R.string.tile_note_add
+                        else -> R.string.tile_note_manual
+                    }
+                )
+            )
+        }
+    }
+    if (!added && onAdd != null) {
+        FilledTonalButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.tile_note_button))
+        }
     }
 }
 

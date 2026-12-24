@@ -41,7 +41,7 @@ import java.time.Duration
 
 /** يحاكي سرقة النظام لمسار الصوت ويتحقق من أن الخدمة تستعيده. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 36], qualifiers = "ar-w400dp-h1400dp-xhdpi")
+@Config(sdk = [31, 36], qualifiers = "ar-w400dp-h1600dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RoutingTest {
 
@@ -75,6 +75,7 @@ class RoutingTest {
         AppState.clearLog()
         AppState.select(app, null)
         AppState.setAutoStart(app, true)
+        AppState.setTileAdded(app, false)
         AppState.setOnDemand(app, false)
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, headset))
         service = Robolectric.buildService(BluetoothMicService::class.java, Intent()).create()
@@ -183,6 +184,19 @@ class RoutingTest {
         advance(1)
         tile.onClick()
         assertEquals(BluetoothMicService::class.java.name, shadowOf(app).nextStoppedService?.component?.className)
+    }
+
+    @Test
+    fun tileNoteFollowsPanel() {
+        val tile = Robolectric.buildService(MicTileService::class.java).create().get()
+        compose.onNodeWithText("زر الإعدادات السريعة").assertIsDisplayed()
+        tile.onTileAdded()
+        compose.waitForIdle()
+        compose.onNodeWithText("الزر مضاف", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("إضافة الزر").assertDoesNotExist()
+        screenshot("tile")
+        tile.onTileRemoved()
+        assertFalse(AppState.tileAdded.value)
     }
 
     @Test

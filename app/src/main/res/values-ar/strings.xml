@@ -95,4 +95,10 @@
     <string name="tile_ready">جاهز</string>
     <string name="tile_recording">مايك السماعة مستخدم</string>
     <string name="tile_waiting">بانتظار السماعة</string>
+    <string name="tile_label">مايك السماعة</string>
+    <string name="tile_note_title">زر الإعدادات السريعة</string>
+    <string name="tile_note_add">شغّل التطبيق أو أوقفه من أعلى الشاشة دون فتحه</string>
+    <string name="tile_note_button">إضافة الزر</string>
+    <string name="tile_note_added">الزر مضاف. ابحث عن هذه الأيقونة في لوحة الإعدادات السريعة. إن لم تجدها فمرّر إلى أسفل اللوحة، ثم انقلها للأعلى من زر التعديل</string>
+    <string name="tile_note_manual">افتح لوحة الإعدادات السريعة، واضغط تعديل، ثم أضف الزر الذي يحمل هذه الأيقونة</string>
 </resources>

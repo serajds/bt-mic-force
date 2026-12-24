@@ -20,8 +20,13 @@ class MicTileService : TileService() {
 
     private var scope: CoroutineScope? = null
 
+    override fun onTileAdded() = AppState.setTileAdded(this, true)
+
+    override fun onTileRemoved() = AppState.setTileAdded(this, false)
+
     /** تُستدعى عند فتح اللوحة؛ نتابع الحالة ما دامت ظاهرة فقط. */
     override fun onStartListening() {
+        AppState.setTileAdded(this, true)
         scope?.cancel()
         scope = MainScope().also {
             it.launch {
@@ -59,7 +64,7 @@ class MicTileService : TileService() {
         val tile = qsTile ?: return
         val context = AppLanguage.wrap(this)
         tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = context.getString(R.string.app_name)
+        tile.label = context.getString(R.string.tile_label)
         tile.subtitle = context.getString(
             when {
                 !enabled -> R.string.tile_off

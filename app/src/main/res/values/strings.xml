@@ -97,4 +97,10 @@
     <string name="tile_ready">Ready</string>
     <string name="tile_recording">Headset mic in use</string>
     <string name="tile_waiting">Waiting for headset</string>
+    <string name="tile_label">Headset mic</string>
+    <string name="tile_note_title">Quick Settings button</string>
+    <string name="tile_note_add">Turn the app on or off from the top of your screen, without opening it</string>
+    <string name="tile_note_button">Add button</string>
+    <string name="tile_note_added">Added. Look for this icon in Quick Settings. If you don\'t see it, scroll to the bottom, then tap edit to move it up</string>
+    <string name="tile_note_manual">Open Quick Settings, tap edit, and add the button with this icon</string>
 </resources>

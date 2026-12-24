@@ -56,6 +56,7 @@ object AppState {
     private const val KEY_TARGET = "target"
     private const val KEY_AUTO = "auto_start"
     private const val KEY_ON_DEMAND = "on_demand"
+    private const val KEY_TILE = "tile_added"
     private const val MAX_LOG = 100
 
     /** هل خدمة الإجبار تعمل الآن؟ */
@@ -91,6 +92,11 @@ object AppState {
     /** السماعة جاهزة، ولا تطبيق يسجّل الآن. */
     val standby = MutableStateFlow(false)
 
+    private val _tileAdded = MutableStateFlow(false)
+
+    /** هل زر الإعدادات السريعة مضاف إلى اللوحة؟ */
+    val tileAdded: StateFlow<Boolean> = _tileAdded.asStateFlow()
+
     private val _log = MutableStateFlow<List<LogEntry>>(emptyList())
     val log: StateFlow<List<LogEntry>> = _log.asStateFlow()
     private val nextId = AtomicLong()
@@ -99,11 +105,17 @@ object AppState {
         _selectedKey.value = prefs(context).getString(KEY_TARGET, null)
         _autoStart.value = prefs(context).getBoolean(KEY_AUTO, true)
         _onDemand.value = prefs(context).getBoolean(KEY_ON_DEMAND, true)
+        _tileAdded.value = prefs(context).getBoolean(KEY_TILE, false)
     }
 
     fun setOnDemand(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_ON_DEMAND, value).apply()
         _onDemand.value = value
+    }
+
+    fun setTileAdded(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_TILE, value).apply()
+        _tileAdded.value = value
     }
 
     fun setAutoStart(context: Context, value: Boolean) {

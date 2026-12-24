@@ -18,7 +18,7 @@ Many apps, such as voice message recorders, keep using the phone's own microphon
 - **Starts automatically** when your headset connects, even if the app is closed. You can turn this off.
 - **Automatic recovery:** if the system or another app changes the route, the app restores it and logs the event.
 - **Stays with your headset:** if it disconnects, the app returns audio to the system and turns itself off after 10 seconds. It never jumps to another device, such as a smartwatch.
-- **Quick Settings tile** to turn it on or off without opening the app. Edit your Quick Settings panel to add it.
+- **Quick Settings tile** to turn it on or off without opening the app. Add it from the app (Android 13 or later) or by editing your Quick Settings panel, and look for the headset icon.
 - **5-second mic test** that records, plays back, and tells you which microphone was really used.
 - **Live log** that also shows when another app is recording, and from which microphone. Share it with one tap when reporting a problem.
 - **Headset picker** when more than one headset is connected.
