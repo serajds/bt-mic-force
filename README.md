@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="112" alt="Origami headset logo">
+
 # BT Mic Force
 
 An Android app that makes your phone use your **Bluetooth headset's microphone** instead of the built-in one, and switches it back whenever the system changes it.
@@ -69,6 +71,7 @@ The app deliberately leaves the audio mode at `MODE_NORMAL`. With `MODE_IN_COMMU
 | [`MicTileService.kt`](app/src/main/java/com/btmicforce/MicTileService.kt) | Quick Settings tile |
 | [`MicTester.kt`](app/src/main/java/com/btmicforce/MicTester.kt) | The 5-second mic test |
 | [`MainScreen.kt`](app/src/main/java/com/btmicforce/MainScreen.kt) | Jetpack Compose UI |
+| [`Origami.kt`](app/src/main/java/com/btmicforce/Origami.kt) | Folded-paper cards, badges and switches |
 | [`AppLanguage.kt`](app/src/main/java/com/btmicforce/AppLanguage.kt) | Language switching |
 
 Code comments are in Arabic.
